@@ -1,0 +1,162 @@
+{
+ "key": "sparkfun-pro-micro",
+ "name": "SparkFun Pro Micro 5V/16MHz (ATmega32U4, DEV-12640)",
+ "size_mm": [
+  33.02,
+  17.78,
+  0.8
+ ],
+ "usb_end": "-x",
+ "pins": [
+  {
+   "number": "1",
+   "name": "TXO",
+   "x": -12.7,
+   "y": -7.62
+  },
+  {
+   "number": "2",
+   "name": "RXI",
+   "x": -10.16,
+   "y": -7.62
+  },
+  {
+   "number": "3",
+   "name": "GND",
+   "x": -7.62,
+   "y": -7.62
+  },
+  {
+   "number": "4",
+   "name": "GND",
+   "x": -5.08,
+   "y": -7.62
+  },
+  {
+   "number": "5",
+   "name": "D2/SDA",
+   "x": -2.54,
+   "y": -7.62
+  },
+  {
+   "number": "6",
+   "name": "D3/SCL",
+   "x": 0.0,
+   "y": -7.62
+  },
+  {
+   "number": "7",
+   "name": "D4",
+   "x": 2.54,
+   "y": -7.62
+  },
+  {
+   "number": "8",
+   "name": "D5",
+   "x": 5.08,
+   "y": -7.62
+  },
+  {
+   "number": "9",
+   "name": "D6",
+   "x": 7.62,
+   "y": -7.62
+  },
+  {
+   "number": "10",
+   "name": "D7",
+   "x": 10.16,
+   "y": -7.62
+  },
+  {
+   "number": "11",
+   "name": "D8",
+   "x": 12.7,
+   "y": -7.62
+  },
+  {
+   "number": "12",
+   "name": "D9",
+   "x": 15.24,
+   "y": -7.62
+  },
+  {
+   "number": "13",
+   "name": "D10",
+   "x": 15.24,
+   "y": 7.62
+  },
+  {
+   "number": "14",
+   "name": "D16/MOSI",
+   "x": 12.7,
+   "y": 7.62
+  },
+  {
+   "number": "15",
+   "name": "D14/MISO",
+   "x": 10.16,
+   "y": 7.62
+  },
+  {
+   "number": "16",
+   "name": "D15/SCK",
+   "x": 7.62,
+   "y": 7.62
+  },
+  {
+   "number": "17",
+   "name": "A0",
+   "x": 5.08,
+   "y": 7.62
+  },
+  {
+   "number": "18",
+   "name": "A1",
+   "x": 2.54,
+   "y": 7.62
+  },
+  {
+   "number": "19",
+   "name": "A2",
+   "x": 0.0,
+   "y": 7.62
+  },
+  {
+   "number": "20",
+   "name": "A3",
+   "x": -2.54,
+   "y": 7.62
+  },
+  {
+   "number": "21",
+   "name": "VCC",
+   "x": -5.08,
+   "y": 7.62
+  },
+  {
+   "number": "22",
+   "name": "RST",
+   "x": -7.62,
+   "y": 7.62
+  },
+  {
+   "number": "23",
+   "name": "GND",
+   "x": -10.16,
+   "y": 7.62
+  },
+  {
+   "number": "24",
+   "name": "RAW",
+   "x": -12.7,
+   "y": 7.62
+  }
+ ],
+ "sources": [
+  "https://www.sparkfun.com/products/12640",
+  "https://github.com/sparkfun/Pro_Micro/blob/master/Hardware/v20/SparkFun_Pro_Micro.brd",
+  "https://github.com/sparkfun/Pro_Micro/blob/master/Hardware/v13/SparkFun_Pro_Micro.brd (silkscreen labels cross-check)"
+ ],
+ "notes": "Positions from SparkFun's Eagle board file (v20, headers J3 and J4), turned 90 degrees so the 33.02 mm length runs along x with the micro-USB end at -x. Rows are 15.24 mm apart. Numbers 1-24 run counter-clockwise from TXO like a DIP-24 (1-12: TXO ... D9 on -y, 13-24: D10 ... RAW on +y); SparkFun's own footprint numbers each 12-pin header 1-12 separately. The board prints bare numbers (2, 3, 14, ...); they are named D2, D3, D14 here so names never clash with pin numbers. The many Pro Micro clones use the same 0.7 x 1.3 inch footprint and labels. The board file notes a 0.8 mm PCB; some clones are 1.6 mm. The v20 board also has castellated edge pads at +/-9.19 mm (same signals); they are not listed."
+}

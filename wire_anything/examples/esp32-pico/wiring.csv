@@ -1,0 +1,8 @@
+from,to,colour,note
+ESP.3V3,PICO.3V3,red,3.3 V from the ESP32 board to the Pico
+ESP.14,PICO.38,black,ground
+ESP.IO17,PICO.GP1,green,UART: ESP32 TX2 to Pico RX
+ESP.IO16,PICO.GP0,yellow,UART: Pico TX to ESP32 RX2
+ESP.IO21,PICO.GP4,blue,I2C data
+ESP.IO22,PICO.GP5,white,I2C clock
+ESP.IO4,PICO.GP15,purple,interrupt line

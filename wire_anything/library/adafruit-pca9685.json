@@ -1,0 +1,404 @@
+{
+ "key": "adafruit-pca9685",
+ "name": "Adafruit PCA9685 16-channel 12-bit PWM/servo driver (815)",
+ "size_mm": [
+  62.23,
+  25.4,
+  1.6
+ ],
+ "pins": [
+  {
+   "number": "L1",
+   "name": "V+",
+   "x": -29.21,
+   "y": -6.223
+  },
+  {
+   "number": "L2",
+   "name": "VCC",
+   "x": -29.21,
+   "y": -3.683
+  },
+  {
+   "number": "L3",
+   "name": "SDA",
+   "x": -29.21,
+   "y": -1.143
+  },
+  {
+   "number": "L4",
+   "name": "SCL",
+   "x": -29.21,
+   "y": 1.397
+  },
+  {
+   "number": "L5",
+   "name": "OE",
+   "x": -29.21,
+   "y": 3.937
+  },
+  {
+   "number": "L6",
+   "name": "GND",
+   "x": -29.21,
+   "y": 6.477
+  },
+  {
+   "number": "R1",
+   "name": "V+",
+   "x": 29.21,
+   "y": -6.223
+  },
+  {
+   "number": "R2",
+   "name": "VCC",
+   "x": 29.21,
+   "y": -3.683
+  },
+  {
+   "number": "R3",
+   "name": "SDA",
+   "x": 29.21,
+   "y": -1.143
+  },
+  {
+   "number": "R4",
+   "name": "SCL",
+   "x": 29.21,
+   "y": 1.397
+  },
+  {
+   "number": "R5",
+   "name": "OE",
+   "x": 29.21,
+   "y": 3.937
+  },
+  {
+   "number": "R6",
+   "name": "GND",
+   "x": 29.21,
+   "y": 6.477
+  },
+  {
+   "number": "T1",
+   "name": "TERM_V+",
+   "x": -1.8,
+   "y": 12.8
+  },
+  {
+   "number": "T2",
+   "name": "TERM_GND",
+   "x": 1.7,
+   "y": 12.8
+  },
+  {
+   "number": "S0-PWM",
+   "name": "PWM0",
+   "x": -24.13,
+   "y": -6.223
+  },
+  {
+   "number": "S0-V+",
+   "name": "V+",
+   "x": -24.13,
+   "y": -8.763
+  },
+  {
+   "number": "S0-GND",
+   "name": "GND",
+   "x": -24.13,
+   "y": -11.303
+  },
+  {
+   "number": "S1-PWM",
+   "name": "PWM1",
+   "x": -21.59,
+   "y": -6.223
+  },
+  {
+   "number": "S1-V+",
+   "name": "V+",
+   "x": -21.59,
+   "y": -8.763
+  },
+  {
+   "number": "S1-GND",
+   "name": "GND",
+   "x": -21.59,
+   "y": -11.303
+  },
+  {
+   "number": "S2-PWM",
+   "name": "PWM2",
+   "x": -19.05,
+   "y": -6.223
+  },
+  {
+   "number": "S2-V+",
+   "name": "V+",
+   "x": -19.05,
+   "y": -8.763
+  },
+  {
+   "number": "S2-GND",
+   "name": "GND",
+   "x": -19.05,
+   "y": -11.303
+  },
+  {
+   "number": "S3-PWM",
+   "name": "PWM3",
+   "x": -16.51,
+   "y": -6.223
+  },
+  {
+   "number": "S3-V+",
+   "name": "V+",
+   "x": -16.51,
+   "y": -8.763
+  },
+  {
+   "number": "S3-GND",
+   "name": "GND",
+   "x": -16.51,
+   "y": -11.303
+  },
+  {
+   "number": "S4-PWM",
+   "name": "PWM4",
+   "x": -11.43,
+   "y": -6.223
+  },
+  {
+   "number": "S4-V+",
+   "name": "V+",
+   "x": -11.43,
+   "y": -8.763
+  },
+  {
+   "number": "S4-GND",
+   "name": "GND",
+   "x": -11.43,
+   "y": -11.303
+  },
+  {
+   "number": "S5-PWM",
+   "name": "PWM5",
+   "x": -8.89,
+   "y": -6.223
+  },
+  {
+   "number": "S5-V+",
+   "name": "V+",
+   "x": -8.89,
+   "y": -8.763
+  },
+  {
+   "number": "S5-GND",
+   "name": "GND",
+   "x": -8.89,
+   "y": -11.303
+  },
+  {
+   "number": "S6-PWM",
+   "name": "PWM6",
+   "x": -6.35,
+   "y": -6.223
+  },
+  {
+   "number": "S6-V+",
+   "name": "V+",
+   "x": -6.35,
+   "y": -8.763
+  },
+  {
+   "number": "S6-GND",
+   "name": "GND",
+   "x": -6.35,
+   "y": -11.303
+  },
+  {
+   "number": "S7-PWM",
+   "name": "PWM7",
+   "x": -3.81,
+   "y": -6.223
+  },
+  {
+   "number": "S7-V+",
+   "name": "V+",
+   "x": -3.81,
+   "y": -8.763
+  },
+  {
+   "number": "S7-GND",
+   "name": "GND",
+   "x": -3.81,
+   "y": -11.303
+  },
+  {
+   "number": "S8-PWM",
+   "name": "PWM8",
+   "x": 3.81,
+   "y": -6.223
+  },
+  {
+   "number": "S8-V+",
+   "name": "V+",
+   "x": 3.81,
+   "y": -8.763
+  },
+  {
+   "number": "S8-GND",
+   "name": "GND",
+   "x": 3.81,
+   "y": -11.303
+  },
+  {
+   "number": "S9-PWM",
+   "name": "PWM9",
+   "x": 6.35,
+   "y": -6.223
+  },
+  {
+   "number": "S9-V+",
+   "name": "V+",
+   "x": 6.35,
+   "y": -8.763
+  },
+  {
+   "number": "S9-GND",
+   "name": "GND",
+   "x": 6.35,
+   "y": -11.303
+  },
+  {
+   "number": "S10-PWM",
+   "name": "PWM10",
+   "x": 8.89,
+   "y": -6.223
+  },
+  {
+   "number": "S10-V+",
+   "name": "V+",
+   "x": 8.89,
+   "y": -8.763
+  },
+  {
+   "number": "S10-GND",
+   "name": "GND",
+   "x": 8.89,
+   "y": -11.303
+  },
+  {
+   "number": "S11-PWM",
+   "name": "PWM11",
+   "x": 11.43,
+   "y": -6.223
+  },
+  {
+   "number": "S11-V+",
+   "name": "V+",
+   "x": 11.43,
+   "y": -8.763
+  },
+  {
+   "number": "S11-GND",
+   "name": "GND",
+   "x": 11.43,
+   "y": -11.303
+  },
+  {
+   "number": "S12-PWM",
+   "name": "PWM12",
+   "x": 16.51,
+   "y": -6.223
+  },
+  {
+   "number": "S12-V+",
+   "name": "V+",
+   "x": 16.51,
+   "y": -8.763
+  },
+  {
+   "number": "S12-GND",
+   "name": "GND",
+   "x": 16.51,
+   "y": -11.303
+  },
+  {
+   "number": "S13-PWM",
+   "name": "PWM13",
+   "x": 19.05,
+   "y": -6.223
+  },
+  {
+   "number": "S13-V+",
+   "name": "V+",
+   "x": 19.05,
+   "y": -8.763
+  },
+  {
+   "number": "S13-GND",
+   "name": "GND",
+   "x": 19.05,
+   "y": -11.303
+  },
+  {
+   "number": "S14-PWM",
+   "name": "PWM14",
+   "x": 21.59,
+   "y": -6.223
+  },
+  {
+   "number": "S14-V+",
+   "name": "V+",
+   "x": 21.59,
+   "y": -8.763
+  },
+  {
+   "number": "S14-GND",
+   "name": "GND",
+   "x": 21.59,
+   "y": -11.303
+  },
+  {
+   "number": "S15-PWM",
+   "name": "PWM15",
+   "x": 24.13,
+   "y": -6.223
+  },
+  {
+   "number": "S15-V+",
+   "name": "V+",
+   "x": 24.13,
+   "y": -8.763
+  },
+  {
+   "number": "S15-GND",
+   "name": "GND",
+   "x": 24.13,
+   "y": -11.303
+  }
+ ],
+ "bodies": [
+  {
+   "x0": -3.6,
+   "y0": 5.3,
+   "x1": 3.5,
+   "y1": 12.7,
+   "h": 8.5
+  },
+  {
+   "x0": -23.3,
+   "y0": 4.5,
+   "x1": -15.3,
+   "y1": 12.5,
+   "h": 11.0
+  }
+ ],
+ "sources": [
+  "https://www.adafruit.com/product/815",
+  "https://github.com/adafruit/Adafruit-16-Channel-PWM-Servo-Driver-PCB/blob/master/Adafruit%20PCA9685%20rev%20C.brd"
+ ],
+ "notes": "From Adafruit's Eagle board file (rev C): 62.23 x 25.4 mm. L1-L6 and R1-R6 are the two 6-pin control headers at the short ends (V+, VCC, SDA, SCL, OE, GND, both ends wired in parallel). T1/T2 is the 3.5 mm power terminal block for the servo supply. Each servo channel n has three pins, Sn-PWM (row nearest the centre), Sn-V+ (middle row) and Sn-GND (row nearest the -y edge); channel numbers checked against the silkscreen 0-15. The V+ and GND names repeat, so use pin numbers (e.g. U1.S3-GND) for them. Bodies are approximate: terminal block (8.5 mm) and the 8 mm electrolytic capacitor C2 (about 11 mm, often not fitted). The 3x4 servo headers themselves (about 8.5 mm) are not modelled. Terminal-block pins sit just outside the block's open side, where a wire goes in."
+}

@@ -1,0 +1,88 @@
+{
+ "key": "adafruit-mpu6050",
+ "name": "Adafruit MPU-6050 6-DoF accel/gyro, STEMMA QT (3886)",
+ "size_mm": [
+  25.4,
+  17.78,
+  1.6
+ ],
+ "pins": [
+  {
+   "number": "1",
+   "name": "VIN",
+   "x": -6.35,
+   "y": -6.35
+  },
+  {
+   "number": "2",
+   "name": "3Vo",
+   "x": -3.81,
+   "y": -6.35
+  },
+  {
+   "number": "3",
+   "name": "GND",
+   "x": -1.27,
+   "y": -6.35
+  },
+  {
+   "number": "4",
+   "name": "SCL",
+   "x": 1.27,
+   "y": -6.35
+  },
+  {
+   "number": "5",
+   "name": "SDA",
+   "x": 3.81,
+   "y": -6.35
+  },
+  {
+   "number": "6",
+   "name": "INT",
+   "x": 6.35,
+   "y": -6.35
+  },
+  {
+   "number": "7",
+   "name": "AD0",
+   "x": -6.35,
+   "y": 6.35
+  },
+  {
+   "number": "8",
+   "name": "FSYNC",
+   "x": -3.81,
+   "y": 6.35
+  },
+  {
+   "number": "9",
+   "name": "AUX_SCL",
+   "x": -1.27,
+   "y": 6.35
+  },
+  {
+   "number": "10",
+   "name": "AUX_SDA",
+   "x": 1.27,
+   "y": 6.35
+  },
+  {
+   "number": "11",
+   "name": "CLKIN",
+   "x": 3.81,
+   "y": 6.35
+  },
+  {
+   "number": "12",
+   "name": "GND",
+   "x": 6.35,
+   "y": 6.35
+  }
+ ],
+ "sources": [
+  "https://www.adafruit.com/product/3886",
+  "https://github.com/adafruit/Adafruit-MPU6050-PCB/blob/master/Adafruit%20MPU6050.brd"
+ ],
+ "notes": "From Adafruit's Eagle board file: 25.4 x 17.78 mm. Pins 1-6 are the main header on -y (VIN, 3Vo, GND, SCL, SDA, INT); pins 7-12 are the second header on +y (AD0, FSYNC, aux SCL, aux SDA, CLKIN, GND; printed on the back as AD0, FS, SCE, SDE, CLKIN, GND). This is not the common GY-521 clone: GY-521 boards are about 21 x 16 mm with one 8-pin header (VCC, GND, SCL, SDA, XDA, XCL, AD0, INT), and I found no maker drawing for them."
+}

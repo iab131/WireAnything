@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wire-anything"
+version = "0.1.0"
+description = "Automatic wire routing for 3D-printed enclosures and breadboards, made for AI agents"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "trimesh",
+    "manifold3d",   # trimesh's boolean engine (grooved base, generated test enclosures)
+    "networkx",     # trimesh needs these two to read 3MF models
+    "lxml",
+]
+
+[project.optional-dependencies]
+step = ["cascadio"]       # read STEP models
+cad = ["cadquery-ocp"]    # write wires.step
+mcp = ["mcp>=2"]
+test = ["pytest", "mcp>=2"]
+
+[project.scripts]
+wire-anything = "wire_anything.__main__:main"
+
+[tool.setuptools]
+packages = ["wire_anything"]
+
+[tool.setuptools.package-data]
+wire_anything = ["library/**/*.json", "examples/**/*"]

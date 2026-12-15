@@ -1,0 +1,257 @@
+{
+ "key": "rpi-pico",
+ "name": "Raspberry Pi Pico (RP2040)",
+ "size_mm": [
+  51,
+  21,
+  1
+ ],
+ "usb_end": "-x",
+ "pins": [
+  {
+   "number": "1",
+   "name": "GP0",
+   "x": -24.13,
+   "y": -8.89
+  },
+  {
+   "number": "2",
+   "name": "GP1",
+   "x": -21.59,
+   "y": -8.89
+  },
+  {
+   "number": "3",
+   "name": "GND",
+   "x": -19.05,
+   "y": -8.89
+  },
+  {
+   "number": "4",
+   "name": "GP2",
+   "x": -16.51,
+   "y": -8.89
+  },
+  {
+   "number": "5",
+   "name": "GP3",
+   "x": -13.97,
+   "y": -8.89
+  },
+  {
+   "number": "6",
+   "name": "GP4",
+   "x": -11.43,
+   "y": -8.89
+  },
+  {
+   "number": "7",
+   "name": "GP5",
+   "x": -8.89,
+   "y": -8.89
+  },
+  {
+   "number": "8",
+   "name": "GND",
+   "x": -6.35,
+   "y": -8.89
+  },
+  {
+   "number": "9",
+   "name": "GP6",
+   "x": -3.81,
+   "y": -8.89
+  },
+  {
+   "number": "10",
+   "name": "GP7",
+   "x": -1.27,
+   "y": -8.89
+  },
+  {
+   "number": "11",
+   "name": "GP8",
+   "x": 1.27,
+   "y": -8.89
+  },
+  {
+   "number": "12",
+   "name": "GP9",
+   "x": 3.81,
+   "y": -8.89
+  },
+  {
+   "number": "13",
+   "name": "GND",
+   "x": 6.35,
+   "y": -8.89
+  },
+  {
+   "number": "14",
+   "name": "GP10",
+   "x": 8.89,
+   "y": -8.89
+  },
+  {
+   "number": "15",
+   "name": "GP11",
+   "x": 11.43,
+   "y": -8.89
+  },
+  {
+   "number": "16",
+   "name": "GP12",
+   "x": 13.97,
+   "y": -8.89
+  },
+  {
+   "number": "17",
+   "name": "GP13",
+   "x": 16.51,
+   "y": -8.89
+  },
+  {
+   "number": "18",
+   "name": "GND",
+   "x": 19.05,
+   "y": -8.89
+  },
+  {
+   "number": "19",
+   "name": "GP14",
+   "x": 21.59,
+   "y": -8.89
+  },
+  {
+   "number": "20",
+   "name": "GP15",
+   "x": 24.13,
+   "y": -8.89
+  },
+  {
+   "number": "21",
+   "name": "GP16",
+   "x": 24.13,
+   "y": 8.89
+  },
+  {
+   "number": "22",
+   "name": "GP17",
+   "x": 21.59,
+   "y": 8.89
+  },
+  {
+   "number": "23",
+   "name": "GND",
+   "x": 19.05,
+   "y": 8.89
+  },
+  {
+   "number": "24",
+   "name": "GP18",
+   "x": 16.51,
+   "y": 8.89
+  },
+  {
+   "number": "25",
+   "name": "GP19",
+   "x": 13.97,
+   "y": 8.89
+  },
+  {
+   "number": "26",
+   "name": "GP20",
+   "x": 11.43,
+   "y": 8.89
+  },
+  {
+   "number": "27",
+   "name": "GP21",
+   "x": 8.89,
+   "y": 8.89
+  },
+  {
+   "number": "28",
+   "name": "GND",
+   "x": 6.35,
+   "y": 8.89
+  },
+  {
+   "number": "29",
+   "name": "GP22",
+   "x": 3.81,
+   "y": 8.89
+  },
+  {
+   "number": "30",
+   "name": "RUN",
+   "x": 1.27,
+   "y": 8.89
+  },
+  {
+   "number": "31",
+   "name": "GP26",
+   "x": -1.27,
+   "y": 8.89
+  },
+  {
+   "number": "32",
+   "name": "GP27",
+   "x": -3.81,
+   "y": 8.89
+  },
+  {
+   "number": "33",
+   "name": "AGND",
+   "x": -6.35,
+   "y": 8.89
+  },
+  {
+   "number": "34",
+   "name": "GP28",
+   "x": -8.89,
+   "y": 8.89
+  },
+  {
+   "number": "35",
+   "name": "ADC_VREF",
+   "x": -11.43,
+   "y": 8.89
+  },
+  {
+   "number": "36",
+   "name": "3V3",
+   "x": -13.97,
+   "y": 8.89
+  },
+  {
+   "number": "37",
+   "name": "3V3_EN",
+   "x": -16.51,
+   "y": 8.89
+  },
+  {
+   "number": "38",
+   "name": "GND",
+   "x": -19.05,
+   "y": 8.89
+  },
+  {
+   "number": "39",
+   "name": "VSYS",
+   "x": -21.59,
+   "y": 8.89
+  },
+  {
+   "number": "40",
+   "name": "VBUS",
+   "x": -24.13,
+   "y": 8.89
+  }
+ ],
+ "sources": [
+  "https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf",
+  "https://pip-assets.raspberrypi.com/categories/610-raspberry-pi-pico/documents/RP-008307-DS-3-pico-datasheet.pdf"
+ ],
+ "notes": "All figures come from the official Raspberry Pi Pico datasheet (RP-008307-DS-3, Pico Rev3). The first URL redirects to the second.\n\nBoard size: Section 2 says the board is \"51\u00d721 mm 1 mm thick\". Figure 3 gives the same 21 and 51.\n\nPositions:\n- Rows across the board: Figure 3 gives 17.78 mm between the two pin rows. That leaves (21-17.78)/2 = 1.61 mm to each long edge, and Figure 3 labels this 1.61. So the rows sit at y = \u00b18.89.\n- Pins along the board: Figure 3 gives 48.26 mm (19 \u00d7 2.54) from the first pin to the last on each side. That leaves (51-48.26)/2 = 1.37 mm at each end, so the pins are centred lengthwise. Pin 1 and pin 40 are at x = -24.13, and pins 20 and 21 are at x = +24.13.\n- Pitch is 2.54 mm (Section 2).\n\nNumbering: Figure 4 is drawn from the top, with components up, TP1-6 on the reverse side, and USB at the top. It numbers pins 1-20 down the left side from the USB end, then 21-40 back up the right side, with 40 at the USB end. In this task's frame, the drawing's left side becomes -y, because you look from USB toward +x and +y is to your left. So pins 1-20 are at y = -8.89 and run from x = -24.13 to +24.13. Pins 21-40 are at y = +8.89 and run back from x = +24.13 to -24.13.\n\nNames: names come from Figure 2 and the Section 2.1 pin list. Two names are simplified:\n- Figure 2 prints pin 33 as GND with an AGND tag. The text says \"PIN33 AGND\", so I used AGND.\n- Figure 2 prints pin 36 as \"3V3(OUT)\". I used \"3V3\".\n\nNot included: the 3 SWD debug pads at the far end (SWCLK, GND, SWDIO), the test pads TP1-TP6, and the 4 mounting holes of 2.1 mm diameter. Figure 3 places the holes 4.8 mm from the long edges (11.4 mm apart) and 2 mm from the ends.\n\nUncertain: the micro-USB connector overhangs the USB edge by about 1.3 mm. This is my reading of the \"1.3 (typ)\" label in Figure 3. The 51 mm length is the PCB only and does not include this overhang.\n\nNot checked: I did not cross-check against the official KiCad or Allegro footprint files. The Pico W and Pico 2 use the same 51\u00d721 mm outline and pin grid, but their pin names may differ."
+}

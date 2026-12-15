@@ -1,0 +1,15 @@
+{
+ "mode": "enclosure",
+ "base_normal": [0, 0, 1],
+ "grid_mm": 0.5,
+ "wire_diameter_mm": 1.4,
+ "parts": [
+  {"name": "plate", "box": [[0, 0, 0], [110, 70, 2]], "side": "base"},
+  {"name": "lid", "box": [[0, 0, 25], [110, 70, 27]], "side": "lid"}
+ ],
+ "boards": [
+  {"ref": "ESP", "part": "esp32-devkitc-v4", "at": [35, 35, 2]},
+  {"ref": "BME", "part": "adafruit-bme280", "at": [90, 35, 2], "rotate": 90}
+ ],
+ "netlist": "wiring.csv"
+}

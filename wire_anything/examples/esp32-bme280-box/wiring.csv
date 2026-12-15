@@ -1,0 +1,5 @@
+from,to,colour,awg,diameter_mm,note
+ESP.3V3,BME.VIN,red,,,sensor power
+ESP.14,BME.GND,black,,,ground (ESP pin 14 is one of its three GND pins)
+ESP.IO21,BME.SDI,blue,,,I2C data: the Adafruit board labels SDA as SDI
+ESP.IO22,BME.SCK,yellow,,,I2C clock: the Adafruit board labels SCL as SCK

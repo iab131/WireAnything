@@ -1,0 +1,73 @@
+{
+ "key": "adafruit-ina219",
+ "name": "Adafruit INA219 current sensor breakout, STEMMA QT (904)",
+ "size_mm": [
+  25.4,
+  20.32,
+  1.6
+ ],
+ "pins": [
+  {
+   "number": "1",
+   "name": "VIN",
+   "x": -6.35,
+   "y": -7.62
+  },
+  {
+   "number": "2",
+   "name": "GND",
+   "x": -3.81,
+   "y": -7.62
+  },
+  {
+   "number": "3",
+   "name": "SCL",
+   "x": -1.27,
+   "y": -7.62
+  },
+  {
+   "number": "4",
+   "name": "SDA",
+   "x": 1.27,
+   "y": -7.62
+  },
+  {
+   "number": "5",
+   "name": "VIN-",
+   "x": 3.81,
+   "y": -7.62
+  },
+  {
+   "number": "6",
+   "name": "VIN+",
+   "x": 6.35,
+   "y": -7.62
+  },
+  {
+   "number": "T1",
+   "name": "TERM_VIN-",
+   "x": -1.8,
+   "y": 10.26
+  },
+  {
+   "number": "T2",
+   "name": "TERM_VIN+",
+   "x": 1.7,
+   "y": 10.26
+  }
+ ],
+ "bodies": [
+  {
+   "x0": -3.6,
+   "y0": 2.8,
+   "x1": 3.5,
+   "y1": 10.16,
+   "h": 8.5
+  }
+ ],
+ "sources": [
+  "https://www.adafruit.com/product/904",
+  "https://github.com/adafruit/Adafruit-INA219-Current-Sensor-PCB/blob/master/Adafruit%20INA219%20STEMMA%20QT.brd"
+ ],
+ "notes": "From Adafruit's Eagle board file for the STEMMA QT version: 25.4 x 20.32 mm, 6-pin header on -y, 3.5 mm 2-pin terminal block (T1 = Vin-, T2 = Vin+, the same nets as header pins 5 and 6) on +y. The terminal block ships loose; its body (about 7 x 7.4 x 8.5 mm) is approximate. The older non-STEMMA board is 25.4 x 22.24 mm with the header at a different place, so it does not match. Terminal-block pins sit just outside the block's open side, where a wire goes in."
+}

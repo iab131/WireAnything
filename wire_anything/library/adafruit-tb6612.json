@@ -1,0 +1,134 @@
+{
+ "key": "adafruit-tb6612",
+ "name": "Adafruit TB6612 1.2A DC/stepper motor driver (2448)",
+ "size_mm": [
+  26.67,
+  19.05,
+  1.6
+ ],
+ "pins": [
+  {
+   "number": "1",
+   "name": "VM",
+   "x": -11.43,
+   "y": -6.985
+  },
+  {
+   "number": "2",
+   "name": "VCC",
+   "x": -8.89,
+   "y": -6.985
+  },
+  {
+   "number": "3",
+   "name": "GND",
+   "x": -6.35,
+   "y": -6.985
+  },
+  {
+   "number": "4",
+   "name": "PWMB",
+   "x": -3.81,
+   "y": -6.985
+  },
+  {
+   "number": "5",
+   "name": "BIN2",
+   "x": -1.27,
+   "y": -6.985
+  },
+  {
+   "number": "6",
+   "name": "BIN1",
+   "x": 1.27,
+   "y": -6.985
+  },
+  {
+   "number": "7",
+   "name": "STBY",
+   "x": 3.81,
+   "y": -6.985
+  },
+  {
+   "number": "8",
+   "name": "AIN1",
+   "x": 6.35,
+   "y": -6.985
+  },
+  {
+   "number": "9",
+   "name": "AIN2",
+   "x": 8.89,
+   "y": -6.985
+  },
+  {
+   "number": "10",
+   "name": "PWMA",
+   "x": 11.43,
+   "y": -6.985
+  },
+  {
+   "number": "11",
+   "name": "MOTORA1",
+   "x": 6.35,
+   "y": 8.255
+  },
+  {
+   "number": "12",
+   "name": "MOTORA2",
+   "x": 3.81,
+   "y": 8.255
+  },
+  {
+   "number": "13",
+   "name": "GND",
+   "x": 1.27,
+   "y": 8.255
+  },
+  {
+   "number": "14",
+   "name": "GND",
+   "x": -1.27,
+   "y": 8.255
+  },
+  {
+   "number": "15",
+   "name": "MOTORB2",
+   "x": -3.81,
+   "y": 8.255
+  },
+  {
+   "number": "16",
+   "name": "MOTORB1",
+   "x": -6.35,
+   "y": 8.255
+  },
+  {
+   "number": "T1",
+   "name": "TERM_VM",
+   "x": -13.4,
+   "y": -1.8
+  },
+  {
+   "number": "T2",
+   "name": "TERM_GND",
+   "x": -13.4,
+   "y": 1.7
+  }
+ ],
+ "bodies": [
+  {
+   "x0": -13.3,
+   "y0": -3.6,
+   "x1": -5.8,
+   "y1": 3.5,
+   "h": 8.5
+  }
+ ],
+ "sources": [
+  "https://www.adafruit.com/product/2448",
+  "https://learn.adafruit.com/adafruit-tb6612-h-bridge-dc-stepper-motor-driver-breakout/pinouts",
+  "https://github.com/adafruit/Adafruit-TB6612-Motor-Driver-Breakout-PCB/blob/master/Adafruit%20TB6612%20rev%20C.brd"
+ ],
+ "notes": "From Adafruit's Eagle board file (rev C): 19.05 x 26.67 mm, turned 90 degrees so the length runs along x. Pins 1-10 are the logic header (VM, VCC, GND, PWMB, BIN2, BIN1, STBY, AIN1, AIN2, PWMA); 11-16 are the motor header (motor A out 1 and 2, GND, GND, motor B out 2 and 1). Names are the board's net names; the guide calls these groups Vmotor, Vcc, Motor A, Motor B. T1/T2 is the footprint for a 3.5 mm motor-power terminal block; Adafruit's listing mentions only header, so the block may not be fitted. Its body is approximate (8.5 mm). Terminal-block pins sit just outside the block's open side, where a wire goes in."
+}

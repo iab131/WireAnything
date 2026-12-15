@@ -1,0 +1,63 @@
+{
+ "key": "adafruit-micro-lipo-usbc",
+ "name": "Adafruit Micro-Lipo charger with USB-C (4410)",
+ "size_mm": [
+  22.86,
+  19.05,
+  1.6
+ ],
+ "usb_end": "-x",
+ "pins": [
+  {
+   "number": "1",
+   "name": "5V",
+   "x": -5.08,
+   "y": 6.985
+  },
+  {
+   "number": "2",
+   "name": "D-",
+   "x": -2.54,
+   "y": 6.985
+  },
+  {
+   "number": "3",
+   "name": "D+",
+   "x": 0.0,
+   "y": 6.985
+  },
+  {
+   "number": "4",
+   "name": "GND",
+   "x": 2.54,
+   "y": 6.985
+  },
+  {
+   "number": "5",
+   "name": "BAT",
+   "x": 5.08,
+   "y": 6.985
+  }
+ ],
+ "bodies": [
+  {
+   "x0": -12.3,
+   "y0": -4.5,
+   "x1": -4.6,
+   "y1": 4.5,
+   "h": 3.3
+  },
+  {
+   "x0": 4.9,
+   "y0": -4.0,
+   "x1": 11.43,
+   "y1": 4.0,
+   "h": 6.0
+  }
+ ],
+ "sources": [
+  "https://www.adafruit.com/product/4410",
+  "https://github.com/adafruit/Adafruit-MicroLipo-PCB/blob/master/Adafruit%20USB%20C%20microlipo%20charger.brd"
+ ],
+ "notes": "From Adafruit's Eagle board file: 22.86 x 19.05 mm (the shop lists 24 mm including the USB-C overhang), 5-pin header on +y (5V, D-, D+, GND, BAT). The JST-PH battery connector at +x is not a header pin. Bodies are approximate: USB-C jack (3.3 mm, overhangs the -x edge about 1 mm) and JST-PH connector (6 mm). Stands in for the TP4056 module, for which I found no maker drawing."
+}

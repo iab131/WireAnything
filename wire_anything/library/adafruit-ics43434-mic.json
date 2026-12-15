@@ -1,0 +1,52 @@
+{
+ "key": "adafruit-ics43434-mic",
+ "name": "Adafruit I2S MEMS microphone ICS-43434 (6049)",
+ "size_mm": [
+  16.51,
+  12.7,
+  1.6
+ ],
+ "pins": [
+  {
+   "number": "1",
+   "name": "3V",
+   "x": -6.35,
+   "y": -3.81
+  },
+  {
+   "number": "2",
+   "name": "GND",
+   "x": -3.81,
+   "y": -3.81
+  },
+  {
+   "number": "3",
+   "name": "BCLK",
+   "x": -1.27,
+   "y": -3.81
+  },
+  {
+   "number": "4",
+   "name": "DOUT",
+   "x": 1.27,
+   "y": -3.81
+  },
+  {
+   "number": "5",
+   "name": "LRCL",
+   "x": 3.81,
+   "y": -3.81
+  },
+  {
+   "number": "6",
+   "name": "SEL",
+   "x": 6.35,
+   "y": -3.81
+  }
+ ],
+ "sources": [
+  "https://learn.adafruit.com/adafruit-i2s-mems-microphone-breakout/pinouts",
+  "https://github.com/adafruit/Adafruit-I2S-MEMS-Microphone-Breakout-PCB/blob/master/Adafruit%20I2S%20MEMS%20Microphone%20Breakout%20-%20ICS-43434.brd"
+ ],
+ "notes": "From Adafruit's Eagle board file: 16.51 x 12.7 mm, one 6-pin header 3.81 mm below the centre; labels from Adafruit's pinout page (3V, GND, BCLK, DOUT, LRCL, SEL), which match the board's nets. The sound port is next to the mic; keep it uncovered. Stands in for the INMP441 module, for which I found no maker drawing. The SPH0645 version (3421) looks similar but I did not have its board file."
+}

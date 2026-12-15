@@ -1,0 +1,246 @@
+{
+ "key": "esp32-devkitc-v4",
+ "name": "Espressif ESP32-DevKitC V4 (ESP32-WROOM-32E, 38 pins)",
+ "size_mm": [
+  48.26,
+  27.94,
+  1.6
+ ],
+ "usb_end": "-x",
+ "pins": [
+  {
+   "number": "1",
+   "name": "3V3",
+   "x": 22.86,
+   "y": 12.7
+  },
+  {
+   "number": "2",
+   "name": "EN",
+   "x": 20.32,
+   "y": 12.7
+  },
+  {
+   "number": "3",
+   "name": "VP",
+   "x": 17.78,
+   "y": 12.7
+  },
+  {
+   "number": "4",
+   "name": "VN",
+   "x": 15.24,
+   "y": 12.7
+  },
+  {
+   "number": "5",
+   "name": "IO34",
+   "x": 12.7,
+   "y": 12.7
+  },
+  {
+   "number": "6",
+   "name": "IO35",
+   "x": 10.16,
+   "y": 12.7
+  },
+  {
+   "number": "7",
+   "name": "IO32",
+   "x": 7.62,
+   "y": 12.7
+  },
+  {
+   "number": "8",
+   "name": "IO33",
+   "x": 5.08,
+   "y": 12.7
+  },
+  {
+   "number": "9",
+   "name": "IO25",
+   "x": 2.54,
+   "y": 12.7
+  },
+  {
+   "number": "10",
+   "name": "IO26",
+   "x": 0,
+   "y": 12.7
+  },
+  {
+   "number": "11",
+   "name": "IO27",
+   "x": -2.54,
+   "y": 12.7
+  },
+  {
+   "number": "12",
+   "name": "IO14",
+   "x": -5.08,
+   "y": 12.7
+  },
+  {
+   "number": "13",
+   "name": "IO12",
+   "x": -7.62,
+   "y": 12.7
+  },
+  {
+   "number": "14",
+   "name": "GND",
+   "x": -10.16,
+   "y": 12.7
+  },
+  {
+   "number": "15",
+   "name": "IO13",
+   "x": -12.7,
+   "y": 12.7
+  },
+  {
+   "number": "16",
+   "name": "D2",
+   "x": -15.24,
+   "y": 12.7
+  },
+  {
+   "number": "17",
+   "name": "D3",
+   "x": -17.78,
+   "y": 12.7
+  },
+  {
+   "number": "18",
+   "name": "CMD",
+   "x": -20.32,
+   "y": 12.7
+  },
+  {
+   "number": "19",
+   "name": "5V",
+   "x": -22.86,
+   "y": 12.7
+  },
+  {
+   "number": "20",
+   "name": "GND",
+   "x": 22.86,
+   "y": -12.7
+  },
+  {
+   "number": "21",
+   "name": "IO23",
+   "x": 20.32,
+   "y": -12.7
+  },
+  {
+   "number": "22",
+   "name": "IO22",
+   "x": 17.78,
+   "y": -12.7
+  },
+  {
+   "number": "23",
+   "name": "TX",
+   "x": 15.24,
+   "y": -12.7
+  },
+  {
+   "number": "24",
+   "name": "RX",
+   "x": 12.7,
+   "y": -12.7
+  },
+  {
+   "number": "25",
+   "name": "IO21",
+   "x": 10.16,
+   "y": -12.7
+  },
+  {
+   "number": "26",
+   "name": "GND",
+   "x": 7.62,
+   "y": -12.7
+  },
+  {
+   "number": "27",
+   "name": "IO19",
+   "x": 5.08,
+   "y": -12.7
+  },
+  {
+   "number": "28",
+   "name": "IO18",
+   "x": 2.54,
+   "y": -12.7
+  },
+  {
+   "number": "29",
+   "name": "IO5",
+   "x": 0,
+   "y": -12.7
+  },
+  {
+   "number": "30",
+   "name": "IO17",
+   "x": -2.54,
+   "y": -12.7
+  },
+  {
+   "number": "31",
+   "name": "IO16",
+   "x": -5.08,
+   "y": -12.7
+  },
+  {
+   "number": "32",
+   "name": "IO4",
+   "x": -7.62,
+   "y": -12.7
+  },
+  {
+   "number": "33",
+   "name": "IO0",
+   "x": -10.16,
+   "y": -12.7
+  },
+  {
+   "number": "34",
+   "name": "IO2",
+   "x": -12.7,
+   "y": -12.7
+  },
+  {
+   "number": "35",
+   "name": "IO15",
+   "x": -15.24,
+   "y": -12.7
+  },
+  {
+   "number": "36",
+   "name": "D1",
+   "x": -17.78,
+   "y": -12.7
+  },
+  {
+   "number": "37",
+   "name": "D0",
+   "x": -20.32,
+   "y": -12.7
+  },
+  {
+   "number": "38",
+   "name": "CLK",
+   "x": -22.86,
+   "y": -12.7
+  }
+ ],
+ "sources": [
+  "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html",
+  "https://dl.espressif.com/dl/schematics/esp32_devkitc_v4_dimensions.pdf",
+  "https://dl.espressif.com/dl/schematics/esp32_devkitc_v4_pcb_layout.pdf"
+ ],
+ "notes": "The pin numbers combine the two headers into one sequence. Pins 1-19 are header J2 pins 1-19. Pins 20-38 are header J3 pins 1-19, so J3 pin n becomes number n+19. The names and order come from the J2 and J3 tables in Espressif's ESP32-DevKitC V4 user guide. J2 runs from 3V3 to 5V and J3 runs from GND to CLK. In both headers, pin 1 is at the antenna end and pin 19 is at the USB end.\n\nEvery dimension comes from the official drawing esp32_devkitc_v4_dimensions.pdf (units in mm). The board outline is 48.26 long, measured along the pin rows, and 27.94 wide. The two pin rows are 25.40 apart, center to center. The pin pitch is 2.54. The drawing shows J2 (3V3...5V) on the left when the antenna is up and the USB is down. Looking from the USB end toward +x, that left side is +y, so J2 sits at y=+12.70 and J3 at y=-12.70.\n\nI assumed the pins are centred in the outline. A row of 19 pins spans 18 x 2.54 = 45.72, which leaves 1.27 at each end of the 48.26 length. The two rows leave (27.94-25.40)/2 = 1.27 at each side. The drawing itself labels the end offset (CLK pin to the USB edge) as 1.29 and the side offset as 1.30. Those labels differ from the centred value by 0.02 to 0.03 mm. If the 1.29 is exact, every pin sits about 0.02 mm further toward +x.\n\nThe ESP32-WROOM-32E antenna sticks out 6.04 mm past the +x board edge. The module is 18.00 wide and centred. This overhang is not included in size_mm. The PCB layout PDF only labels 48.2 mm x 27.9 mm. No official source states the PCB thickness, so 1.6 mm is an assumption based on the usual standard.\n\nThe D0-D3, CMD and CLK pins connect to the internal flash and must not be used. The drawing was published for the V4 board with WROOM-32. The 32E version uses the same board and the same module footprint, but the drawing does not name the 32E explicitly."
+}

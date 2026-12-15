@@ -1,0 +1,116 @@
+{
+ "key": "wemos-d1-mini",
+ "name": "LOLIN (WeMos) D1 mini ESP8266 (v3 outline; v4 and clones close)",
+ "size_mm": [
+  34.2,
+  25.6,
+  1.6
+ ],
+ "usb_end": "-x",
+ "pins": [
+  {
+   "number": "1",
+   "name": "RST",
+   "x": 8.89,
+   "y": 11.43
+  },
+  {
+   "number": "2",
+   "name": "A0",
+   "x": 6.35,
+   "y": 11.43
+  },
+  {
+   "number": "3",
+   "name": "D0",
+   "x": 3.81,
+   "y": 11.43
+  },
+  {
+   "number": "4",
+   "name": "D5",
+   "x": 1.27,
+   "y": 11.43
+  },
+  {
+   "number": "5",
+   "name": "D6",
+   "x": -1.27,
+   "y": 11.43
+  },
+  {
+   "number": "6",
+   "name": "D7",
+   "x": -3.81,
+   "y": 11.43
+  },
+  {
+   "number": "7",
+   "name": "D8",
+   "x": -6.35,
+   "y": 11.43
+  },
+  {
+   "number": "8",
+   "name": "3V3",
+   "x": -8.89,
+   "y": 11.43
+  },
+  {
+   "number": "9",
+   "name": "5V",
+   "x": -8.89,
+   "y": -11.43
+  },
+  {
+   "number": "10",
+   "name": "GND",
+   "x": -6.35,
+   "y": -11.43
+  },
+  {
+   "number": "11",
+   "name": "D4",
+   "x": -3.81,
+   "y": -11.43
+  },
+  {
+   "number": "12",
+   "name": "D3",
+   "x": -1.27,
+   "y": -11.43
+  },
+  {
+   "number": "13",
+   "name": "D2",
+   "x": 1.27,
+   "y": -11.43
+  },
+  {
+   "number": "14",
+   "name": "D1",
+   "x": 3.81,
+   "y": -11.43
+  },
+  {
+   "number": "15",
+   "name": "RX",
+   "x": 6.35,
+   "y": -11.43
+  },
+  {
+   "number": "16",
+   "name": "TX",
+   "x": 8.89,
+   "y": -11.43
+  }
+ ],
+ "sources": [
+  "https://www.wemos.cc/en/latest/d1/d1_mini.html",
+  "https://github.com/KiCad/kicad-footprints/blob/master/Module.pretty/WEMOS_D1_mini_light.kicad_mod",
+  "https://github.com/KiCad/kicad-symbols/blob/master/MCU_Module.lib (WeMos_D1_mini symbol: pin names)",
+  "https://www.wemos.cc/en/latest/_static/files/dim_d1_mini_v4.0.0.pdf",
+  "https://lastminuteengineers.com/wemos-d1-mini-pinout-reference (top-view pinout, side check)"
+ ],
+ "notes": "Positions from KiCad's official WEMOS_D1_mini_light footprint (rows 22.86 mm apart, 8 pins each at 2.54 mm); pin names from KiCad's WeMos_D1_mini symbol, which uses the same pad numbers. Turned so the 34.2 mm length runs along x: antenna end at +x, USB end at -x. Pin 1 (RST) is at the antenna end on +y; pins 1-8 RST, A0, D0, D5, D6, D7, D8, 3V3 run toward USB on +y; pins 9-16 5V, GND, D4, D3, D2, D1, RX, TX come back on -y. A top-view pinout picture (ESP module side up) shows the same sides. The outline 34.2 x 25.6 is LOLIN's stated size. Less sure: where the pin rows sit along the length. The footprint puts the last pin 8.2 mm from the USB end; LOLIN's v4.0.0 drawing (34.3 x 25.4 mm) puts it about 8.9 mm from the USB end (measured on the drawing). Clones vary by a few tenths of a mm. Thickness is not documented (1.6 assumed). The ESP-12 can (about 3 mm) is covered by the default block between the rows."
+}

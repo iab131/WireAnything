@@ -1,0 +1,59 @@
+{
+ "key": "adafruit-bme280",
+ "name": "Adafruit BME280 breakout, STEMMA QT version (2652)",
+ "size_mm": [
+  25.4,
+  17.78,
+  1.6
+ ],
+ "pins": [
+  {
+   "number": "1",
+   "name": "VIN",
+   "x": -7.62,
+   "y": -6.35
+  },
+  {
+   "number": "2",
+   "name": "3Vo",
+   "x": -5.08,
+   "y": -6.35
+  },
+  {
+   "number": "3",
+   "name": "GND",
+   "x": -2.54,
+   "y": -6.35
+  },
+  {
+   "number": "4",
+   "name": "SCK",
+   "x": 0.0,
+   "y": -6.35
+  },
+  {
+   "number": "5",
+   "name": "SDO",
+   "x": 2.54,
+   "y": -6.35
+  },
+  {
+   "number": "6",
+   "name": "SDI",
+   "x": 5.08,
+   "y": -6.35
+  },
+  {
+   "number": "7",
+   "name": "CS",
+   "x": 7.62,
+   "y": -6.35
+  }
+ ],
+ "sources": [
+  "https://www.adafruit.com/product/2652",
+  "https://learn.adafruit.com/adafruit-bme280-humidity-barometric-pressure-temperature-sensor-breakout/downloads",
+  "https://github.com/adafruit/Adafruit-BMP280-Breakout-PCB/blob/master/Adafruit%20BMP280%20STEMMA%20QT.brd"
+ ],
+ "notes": "Adafruit's download page says the STEMMA QT BME280 uses the same PCB as the STEMMA QT BMP280 (pin and size compatible), so positions come from that Eagle board file: 25.4 x 17.78 mm, one 7-pin header 6.35 mm below the centre. Labels from its silkscreen. SCK = I2C SCL, SDI = I2C SDA. The older non-STEMMA BME280 (before Nov 2020) is a smaller 17.78 x 19.05 mm board and does not match this entry."
+}

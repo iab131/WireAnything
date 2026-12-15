@@ -1,0 +1,198 @@
+{
+ "key": "arduino-nano",
+ "name": "Arduino Nano (classic ATmega328P, A000005)",
+ "size_mm": [
+  43.2,
+  18,
+  1.6
+ ],
+ "usb_end": "-x",
+ "pins": [
+  {
+   "number": "1",
+   "name": "D1/TX",
+   "x": 17.78,
+   "y": 7.62
+  },
+  {
+   "number": "2",
+   "name": "D0/RX",
+   "x": 15.24,
+   "y": 7.62
+  },
+  {
+   "number": "3",
+   "name": "RESET",
+   "x": 12.7,
+   "y": 7.62
+  },
+  {
+   "number": "4",
+   "name": "GND",
+   "x": 10.16,
+   "y": 7.62
+  },
+  {
+   "number": "5",
+   "name": "D2",
+   "x": 7.62,
+   "y": 7.62
+  },
+  {
+   "number": "6",
+   "name": "D3",
+   "x": 5.08,
+   "y": 7.62
+  },
+  {
+   "number": "7",
+   "name": "D4",
+   "x": 2.54,
+   "y": 7.62
+  },
+  {
+   "number": "8",
+   "name": "D5",
+   "x": 0,
+   "y": 7.62
+  },
+  {
+   "number": "9",
+   "name": "D6",
+   "x": -2.54,
+   "y": 7.62
+  },
+  {
+   "number": "10",
+   "name": "D7",
+   "x": -5.08,
+   "y": 7.62
+  },
+  {
+   "number": "11",
+   "name": "D8",
+   "x": -7.62,
+   "y": 7.62
+  },
+  {
+   "number": "12",
+   "name": "D9",
+   "x": -10.16,
+   "y": 7.62
+  },
+  {
+   "number": "13",
+   "name": "D10",
+   "x": -12.7,
+   "y": 7.62
+  },
+  {
+   "number": "14",
+   "name": "D11",
+   "x": -15.24,
+   "y": 7.62
+  },
+  {
+   "number": "15",
+   "name": "D12",
+   "x": -17.78,
+   "y": 7.62
+  },
+  {
+   "number": "16",
+   "name": "D13",
+   "x": -17.78,
+   "y": -7.62
+  },
+  {
+   "number": "17",
+   "name": "3V3",
+   "x": -15.24,
+   "y": -7.62
+  },
+  {
+   "number": "18",
+   "name": "AREF",
+   "x": -12.7,
+   "y": -7.62
+  },
+  {
+   "number": "19",
+   "name": "A0",
+   "x": -10.16,
+   "y": -7.62
+  },
+  {
+   "number": "20",
+   "name": "A1",
+   "x": -7.62,
+   "y": -7.62
+  },
+  {
+   "number": "21",
+   "name": "A2",
+   "x": -5.08,
+   "y": -7.62
+  },
+  {
+   "number": "22",
+   "name": "A3",
+   "x": -2.54,
+   "y": -7.62
+  },
+  {
+   "number": "23",
+   "name": "A4",
+   "x": 0,
+   "y": -7.62
+  },
+  {
+   "number": "24",
+   "name": "A5",
+   "x": 2.54,
+   "y": -7.62
+  },
+  {
+   "number": "25",
+   "name": "A6",
+   "x": 5.08,
+   "y": -7.62
+  },
+  {
+   "number": "26",
+   "name": "A7",
+   "x": 7.62,
+   "y": -7.62
+  },
+  {
+   "number": "27",
+   "name": "5V",
+   "x": 10.16,
+   "y": -7.62
+  },
+  {
+   "number": "28",
+   "name": "RESET",
+   "x": 12.7,
+   "y": -7.62
+  },
+  {
+   "number": "29",
+   "name": "GND",
+   "x": 15.24,
+   "y": -7.62
+  },
+  {
+   "number": "30",
+   "name": "VIN",
+   "x": 17.78,
+   "y": -7.62
+  }
+ ],
+ "sources": [
+  "https://docs.arduino.cc/resources/datasheets/A000005-datasheet.pdf",
+  "https://docs.arduino.cc/hardware/nano",
+  "https://docs.arduino.cc/learn/hardware/nano-pcb-guide/"
+ ],
+ "notes": "Every number here comes from the official Arduino datasheet A000005 (rev. dated 10/12/2026). I rendered and read two pages myself: section 6 (mechanical drawing dated 2020/11/19, page 11) and section 5 (pinout graphic, page 9).\n\nDimensions from the section 6 drawing:\n- The board outline is 43.2 mm long by 18 mm wide.\n- The two header rows are 15.24 mm apart (600 mil), so the rows sit at y = +7.62 and y = -7.62.\n- The PCB is 1.6 mm thick (side view).\n- The pin pitch is 2.54 mm.\n- There are four corner mounting holes of 1.8 mm diameter. Their centres are 40.64 mm apart along x (= 16 x 2.54), so they sit at x = +/-20.32 and y = +/-7.62, in line with the header rows.\n\nHow I got the pin x positions:\n1. The drawing does not give a first-pin offset directly.\n2. It does show the 15 pins of each row sitting between the two mounting holes. Each pin is one 2.54 mm step from its neighbour, and the end pins are one step from the holes. That gives 1 + 15 + 1 = 16 steps = 40.64 mm, which matches the hole spacing.\n3. So the pins are centred on the holes, at x = (k - 8) x 2.54 for k = 1..15. That puts the end pins at x = +/-17.78.\n4. I measured pixels on the drawing to check this. The board edges, the hole centres and the pin span all share one centre line, to within about 1 px.\n\nPin numbering:\n- The numbering is the classic Nano scheme, 1 to 30. It runs counterclockwise when seen from the top.\n- Pin 1 (D1/TX) is at the end away from USB, on the +y row. Pins 1 to 15 run toward USB: D1/TX, D0/RX, RESET, GND, D2 to D12.\n- Pins 16 to 30 come back along the -y row: D13, 3V3, AREF, A0 to A7, 5V, RESET, GND, VIN.\n- The datasheet backs this up in three ways. Its feature list says \"5V ... (pin 27)\" and \"7-15V unregulated (pin 30)\". Its digital table starts 1 = D1/TX, 2 = D0/RX. Its pinout graphic shows the rows in this order.\n\nSide check:\n- The graphic is a top view with USB at the top.\n- Its right-hand column (D12 down to D1/TX) maps to +y in this frame, because +y is to the left when you face from USB toward +x.\n- Its left-hand column (D13 down to VIN) maps to -y.\n\nUncertain:\n- The datasheet's own pin tables (5.1 and 5.2) contain mistakes. For example, they list pin 12 twice (GND and VIN), they label 3V3 as \"5V USB Power\", and the digital table puts D2 at pin 3 where the drawing and the classic scheme have RESET and GND first. I used the graphic plus the pin-27/pin-30 statements instead of those tables.\n- A search-result snippet from Arduino's Nano PCB guide gave 43.16 x 17.76 mm (about 1700 x 700 mil). I could not load that page to confirm, because its content needs JavaScript. If you need an exact outline, use 43.18 x 17.78. The pin positions do not change.\n- I did not open Arduino's Eagle/KiCad footprint files.\n- Third-party clone Nanos can differ slightly in outline."
+}

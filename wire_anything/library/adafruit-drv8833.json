@@ -1,0 +1,109 @@
+{
+ "key": "adafruit-drv8833",
+ "name": "Adafruit DRV8833 DC/stepper motor driver (3297)",
+ "size_mm": [
+  25.4,
+  17.78,
+  1.6
+ ],
+ "pins": [
+  {
+   "number": "1",
+   "name": "VM",
+   "x": -8.89,
+   "y": -6.35
+  },
+  {
+   "number": "2",
+   "name": "GND",
+   "x": -6.35,
+   "y": -6.35
+  },
+  {
+   "number": "3",
+   "name": "FLT",
+   "x": -3.81,
+   "y": -6.35
+  },
+  {
+   "number": "4",
+   "name": "BIN1",
+   "x": -1.27,
+   "y": -6.35
+  },
+  {
+   "number": "5",
+   "name": "BIN2",
+   "x": 1.27,
+   "y": -6.35
+  },
+  {
+   "number": "6",
+   "name": "SLP",
+   "x": 3.81,
+   "y": -6.35
+  },
+  {
+   "number": "7",
+   "name": "AIN2",
+   "x": 6.35,
+   "y": -6.35
+  },
+  {
+   "number": "8",
+   "name": "AIN1",
+   "x": 8.89,
+   "y": -6.35
+  },
+  {
+   "number": "9",
+   "name": "BOUT1",
+   "x": -1.27,
+   "y": 6.35
+  },
+  {
+   "number": "10",
+   "name": "BOUT2",
+   "x": 1.27,
+   "y": 6.35
+  },
+  {
+   "number": "11",
+   "name": "AOUT2",
+   "x": 3.81,
+   "y": 6.35
+  },
+  {
+   "number": "12",
+   "name": "AOUT1",
+   "x": 6.35,
+   "y": 6.35
+  },
+  {
+   "number": "T1",
+   "name": "TERM_VM",
+   "x": -12.7,
+   "y": -1.292
+  },
+  {
+   "number": "T2",
+   "name": "TERM_GND",
+   "x": -12.7,
+   "y": 2.208
+  }
+ ],
+ "bodies": [
+  {
+   "x0": -12.6,
+   "y0": -3.0,
+   "x1": -5.2,
+   "y1": 3.9,
+   "h": 8.5
+  }
+ ],
+ "sources": [
+  "https://www.adafruit.com/product/3297",
+  "https://github.com/adafruit/Adafruit-DRV8833-Motor-Driver-Breakout-PCB/blob/master/Adafruit%20DRV8833.brd"
+ ],
+ "notes": "From Adafruit's Eagle board file: 17.78 x 25.4 mm, turned 90 degrees so the length runs along x. Pins 1-8 are the input header (VM, GND, FLT, BIN1, BIN2, SLP, AIN2, AIN1, labels from the silkscreen); 9-12 are the motor outputs on the other long edge (BOUT1, BOUT2, AOUT2, AOUT1). T1/T2 is the 3.5 mm motor-power terminal block (same nets as VM and GND). The AS/BS current-sense jumper pads are left out. The terminal block body is approximate (8.5 mm). Terminal-block pins sit just outside the block's open side, where a wire goes in."
+}

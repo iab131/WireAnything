@@ -1,0 +1,64 @@
+{
+ "key": "adafruit-oled-096-128x64",
+ "name": "Adafruit monochrome 0.96 inch 128x64 OLED (SSD1306), STEMMA QT (326), seen from the back",
+ "size_mm": [
+  29.21,
+  31.75,
+  1.6
+ ],
+ "pins": [
+  {
+   "number": "1",
+   "name": "Data",
+   "x": 8.89,
+   "y": 13.335
+  },
+  {
+   "number": "2",
+   "name": "Clk",
+   "x": 6.35,
+   "y": 13.335
+  },
+  {
+   "number": "3",
+   "name": "DC",
+   "x": 3.81,
+   "y": 13.335
+  },
+  {
+   "number": "4",
+   "name": "Rst",
+   "x": 1.27,
+   "y": 13.335
+  },
+  {
+   "number": "5",
+   "name": "CS",
+   "x": -1.27,
+   "y": 13.335
+  },
+  {
+   "number": "6",
+   "name": "3Vo",
+   "x": -3.81,
+   "y": 13.335
+  },
+  {
+   "number": "7",
+   "name": "VIN",
+   "x": -6.35,
+   "y": 13.335
+  },
+  {
+   "number": "8",
+   "name": "GND",
+   "x": -8.89,
+   "y": 13.335
+  }
+ ],
+ "sources": [
+  "https://www.adafruit.com/product/326",
+  "https://github.com/adafruit/Adafruit-128x64-Monochrome-OLED-PCB/blob/master/Adafruit%200.96in%20128x64%20OLED%20STEMMA%20QT.brd"
+ ],
+ "notes": "From Adafruit's Eagle board file for the 2020 STEMMA QT board: outline 29.21 x 31.75 mm including the two mounting ears at -y (the shop lists 29.2 x 26.7 mm, the size without the ears). The display glass sits on the Eagle bottom side, so this entry is the view from the back (header and STEMMA QT side): mount it with the glass facing the base or front panel and the back facing into the enclosure. 8-pin header on +y; labels (GND, VIN, 3Vo, CS, Rst, DC/A0, Clk, Data) from the silkscreen. In I2C mode Data = SDA and Clk = SCL. Not the common 4-pin 0.96 inch clone (about 27 x 27 mm, pins GND VCC SCL SDA, order varies by seller), for which I found no maker drawing."
+}

@@ -1,0 +1,42 @@
+# Breadboard jobs: jumper wires on a solderless breadboard
+
+Read this when the build goes on a breadboard. For wires inside a 3D-printed box, read [enclosure.md](enclosure.md).
+
+In breadboard mode wires lie flat, bend only at right angles, never cross over a part, and the grid is 1.27 mm (half a hole). Cut lengths have no slack and round up to 2.54 mm.
+
+## From a Fritzing sketch (.fzz)
+
+This is the quickest path. Convert, check, route:
+
+```bash
+wire-anything fritzing SKETCH.fzz proj
+wire-anything check proj/project.json
+wire-anything proj/project.json proj/out
+```
+
+`fritzing` reads the sketch's breadboard view and writes `proj/project.json`, `wiring.csv` (one row per jumper wire the author drew), the parts as blocks, `human.json` (the author's own wire paths, to compare with) and `convert_notes.txt`. **Read `convert_notes.txt`:** it lists every guess, such as part heights and parts it could not place.
+
+Pads are named by breadboard hole (`13A`) or by a part's connector (`Arduino1.connector51`). Fritzing's core parts (Arduino, resistor, LED) carry no pin names in the .fzz, so their pins stay connector ids. **Never guess what a connector id means.** If it matters (you are writing firmware, or the user asks "which Arduino pin?"), say it is unknown and ask, or check Fritzing's part definition with the user.
+
+## From a schematic, firmware or a pin list
+
+1. Make the board: one flat `box` base part for the breadboard (a full-size board is about 165 × 55 × 8.5 mm), and `"mode": "breadboard"`, `"grid_mm": 1.27`.
+2. Give each pin you wire to as a pad on top of the breadboard, at a hole: holes are 2.54 mm apart. Pad height is the breadboard top + wire radius + 0.05. (Pads written by `wire-anything fritzing` sit exactly on the breadboard top, at z 0. Leave those as they are: they route as written.)
+3. Add each chip, module or part sitting on the board as a `box` over its legs, so wires go around it.
+4. Write `wiring.csv` from the connections ([wiring-rules.md](wiring-rules.md)), check, route.
+
+## A dev board beside the breadboard
+
+A library board (an Uno, a Nano) placed off the breadboard has its pins on top of the board. **In breadboard mode a wire can't climb down off a board**, so its wires often fail with "the only way runs over a part". Instead, give that board's header pins as custom pads at floor height, just outside its edge, each with an `exit` pointing away from the board, and add the board as a `box` part.
+
+Also: wires only run where some base part lies under them. A board beside the breadboard needs a floor there, or its wires have nowhere to go.
+
+## A Nano or Pico plugged into the breadboard
+
+The jumper doesn't touch the board's pin: it plugs into a free hole in the same 5-hole strip. So give those free holes as custom pads (named for the pin they connect to, like `NANO.D2`), and add the plugged-in board as a `box` part over the holes it covers. Same for any chip or module plugged into the board.
+
+## Things that differ from enclosure mode
+
+- No lid, so no lid clearance line and no "into the lid" problems.
+- Wires never go over parts, so a part in the way must be routed around. Leave a row of holes free round crowded parts.
+- `cross` and `along` cost much more, so the router prefers longer, neater wires. That is on purpose: a breadboard is easier to check when wires don't cross.

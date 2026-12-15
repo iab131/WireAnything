@@ -1,0 +1,52 @@
+{
+ "key": "adafruit-bh1750",
+ "name": "Adafruit BH1750 light sensor, STEMMA QT (4681)",
+ "size_mm": [
+  25.4,
+  17.78,
+  1.6
+ ],
+ "pins": [
+  {
+   "number": "1",
+   "name": "VIN",
+   "x": -6.35,
+   "y": -6.35
+  },
+  {
+   "number": "2",
+   "name": "3Vo",
+   "x": -3.81,
+   "y": -6.35
+  },
+  {
+   "number": "3",
+   "name": "GND",
+   "x": -1.27,
+   "y": -6.35
+  },
+  {
+   "number": "4",
+   "name": "SCL",
+   "x": 1.27,
+   "y": -6.35
+  },
+  {
+   "number": "5",
+   "name": "SDA",
+   "x": 3.81,
+   "y": -6.35
+  },
+  {
+   "number": "6",
+   "name": "ADDR",
+   "x": 6.35,
+   "y": -6.35
+  }
+ ],
+ "sources": [
+  "https://www.adafruit.com/product/4681",
+  "https://github.com/adafruit/Adafruit-BH1750-PCB/blob/master/Adafruit%20BH1750.brd"
+ ],
+ "notes": "From Adafruit's Eagle board file: 25.4 x 17.78 mm, one 6-pin header 6.35 mm below the centre. Not the GY-302 clone (about 18.5 x 13.9 mm, 5 pins VCC, GND, SCL, SDA, ADDR), for which I found no maker drawing."
+}

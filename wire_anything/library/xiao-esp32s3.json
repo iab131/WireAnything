@@ -1,0 +1,104 @@
+{
+ "key": "xiao-esp32s3",
+ "name": "Seeed Studio XIAO ESP32S3",
+ "size_mm": [
+  21.135,
+  17.78,
+  1.6
+ ],
+ "usb_end": "-x",
+ "pins": [
+  {
+   "number": "1",
+   "name": "D0",
+   "x": -7.647,
+   "y": -7.62
+  },
+  {
+   "number": "2",
+   "name": "D1",
+   "x": -5.107,
+   "y": -7.62
+  },
+  {
+   "number": "3",
+   "name": "D2",
+   "x": -2.567,
+   "y": -7.62
+  },
+  {
+   "number": "4",
+   "name": "D3",
+   "x": -0.027,
+   "y": -7.62
+  },
+  {
+   "number": "5",
+   "name": "D4",
+   "x": 2.513,
+   "y": -7.62
+  },
+  {
+   "number": "6",
+   "name": "D5",
+   "x": 5.053,
+   "y": -7.62
+  },
+  {
+   "number": "7",
+   "name": "D6",
+   "x": 7.593,
+   "y": -7.62
+  },
+  {
+   "number": "8",
+   "name": "D7",
+   "x": 7.593,
+   "y": 7.62
+  },
+  {
+   "number": "9",
+   "name": "D8",
+   "x": 5.053,
+   "y": 7.62
+  },
+  {
+   "number": "10",
+   "name": "D9",
+   "x": 2.513,
+   "y": 7.62
+  },
+  {
+   "number": "11",
+   "name": "D10",
+   "x": -0.027,
+   "y": 7.62
+  },
+  {
+   "number": "12",
+   "name": "3V3",
+   "x": -2.567,
+   "y": 7.62
+  },
+  {
+   "number": "13",
+   "name": "GND",
+   "x": -5.107,
+   "y": 7.62
+  },
+  {
+   "number": "14",
+   "name": "5V",
+   "x": -7.647,
+   "y": 7.62
+  }
+ ],
+ "sources": [
+  "https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/",
+  "https://github.com/Seeed-Studio/OPL_Kicad_Library/blob/master/Seeed%20Studio%20XIAO%20Series%20Library/XIAO-ESP32-S3-DIP.kicad_mod",
+  "https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32S3/new-res/202003751_XIAO%20ESP32S3_v1.4_SCH&PCB_260226.zip",
+  "https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32S3/res/XIAO_ESP32S3_v1.1_Dimensioning.dxf",
+  "https://gitlab.fabcloud.org/pub/libraries/electronics/kicad (fab footprint SeeedStudio_XIAO_ESP32S3, symbol Module_XIAO-ESP32S3; copy read from github.com/IdeaLab-Design-Environments-Group/kiri footprints/fab)"
+ ],
+ "notes": "Unchanged from the input table, except that the Fab Lab KiCad library is added as a cross-check source. Numbering: pad numbers 1-14 run counter-clockwise in top view. Pin 1 (D0) is at the USB end on -y. Pins 1-7 are D0-D6 along -y. Pins 8-14 are D7, D8, D9, D10, 3V3, GND and 5V, back along +y, so 5V is opposite D0. Both the Seeed OPL footprint and the fab footprint and symbol confirm this. Row spacing is 15.24 (header holes at y=+/-7.62). The edge castellations are at +/-8.89. Pitch is 2.54. Size 21.135 x 17.78 comes from the maker's Edge.Cuts. The wiki gives 21 x 17.8 and the fab silk gives 21.08 x 17.78. Thickness 1.6 is unverified: it is only the KiCad project default. The USB-C overhang is not included in the size."
+}

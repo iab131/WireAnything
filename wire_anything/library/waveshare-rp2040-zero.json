@@ -1,0 +1,165 @@
+{
+ "key": "waveshare-rp2040-zero",
+ "name": "Waveshare RP2040-Zero",
+ "size_mm": [
+  23.5,
+  18.0,
+  1.6
+ ],
+ "usb_end": "-x",
+ "pins": [
+  {
+   "number": "1",
+   "name": "5V",
+   "x": -10.16,
+   "y": -7.62
+  },
+  {
+   "number": "2",
+   "name": "GND",
+   "x": -7.62,
+   "y": -7.62
+  },
+  {
+   "number": "3",
+   "name": "3V3",
+   "x": -5.08,
+   "y": -7.62
+  },
+  {
+   "number": "4",
+   "name": "GP29",
+   "x": -2.54,
+   "y": -7.62
+  },
+  {
+   "number": "5",
+   "name": "GP28",
+   "x": 0.0,
+   "y": -7.62
+  },
+  {
+   "number": "6",
+   "name": "GP27",
+   "x": 2.54,
+   "y": -7.62
+  },
+  {
+   "number": "7",
+   "name": "GP26",
+   "x": 5.08,
+   "y": -7.62
+  },
+  {
+   "number": "8",
+   "name": "GP15",
+   "x": 7.62,
+   "y": -7.62
+  },
+  {
+   "number": "9",
+   "name": "GP14",
+   "x": 10.16,
+   "y": -7.62
+  },
+  {
+   "number": "10",
+   "name": "GP13",
+   "x": 10.37,
+   "y": -5.08
+  },
+  {
+   "number": "11",
+   "name": "GP12",
+   "x": 10.37,
+   "y": -2.54
+  },
+  {
+   "number": "12",
+   "name": "GP11",
+   "x": 10.37,
+   "y": 0.0
+  },
+  {
+   "number": "13",
+   "name": "GP10",
+   "x": 10.37,
+   "y": 2.54
+  },
+  {
+   "number": "14",
+   "name": "GP9",
+   "x": 10.37,
+   "y": 5.08
+  },
+  {
+   "number": "15",
+   "name": "GP8",
+   "x": 10.16,
+   "y": 7.62
+  },
+  {
+   "number": "16",
+   "name": "GP7",
+   "x": 7.62,
+   "y": 7.62
+  },
+  {
+   "number": "17",
+   "name": "GP6",
+   "x": 5.08,
+   "y": 7.62
+  },
+  {
+   "number": "18",
+   "name": "GP5",
+   "x": 2.54,
+   "y": 7.62
+  },
+  {
+   "number": "19",
+   "name": "GP4",
+   "x": 0.0,
+   "y": 7.62
+  },
+  {
+   "number": "20",
+   "name": "GP3",
+   "x": -2.54,
+   "y": 7.62
+  },
+  {
+   "number": "21",
+   "name": "GP2",
+   "x": -5.08,
+   "y": 7.62
+  },
+  {
+   "number": "22",
+   "name": "GP1",
+   "x": -7.62,
+   "y": 7.62
+  },
+  {
+   "number": "23",
+   "name": "GP0",
+   "x": -10.16,
+   "y": 7.62
+  }
+ ],
+ "bodies": [
+  {
+   "x0": -12.25,
+   "y0": -4.6,
+   "x1": -4.75,
+   "y1": 4.35,
+   "h": 3.3
+  }
+ ],
+ "sources": [
+  "https://www.waveshare.com/wiki/RP2040-Zero",
+  "https://www.waveshare.com/w/upload/f/f4/900px-RP2040-Zero-details-size.jpg (dimension drawing)",
+  "https://www.waveshare.com/w/upload/1/1f/900px-RP2040-Zero-details-7.jpg (pinout)"
+ ],
+ "notes": "From Waveshare's dimension drawing: board 23.50 x 18.00 mm, pitch 2.54, first side pin 1.59 mm from the USB edge, side pins 1.38 mm in from the long edges (so the side rows are 15.24 mm apart), bottom-row pin GP9 3.92 mm from the edge. Turned so the length runs along x with USB-C at -x. Numbers run counter-clockwise in top view: 1-9 down the 5V side (5V, GND, 3V3, GP29, GP28, GP27, GP26, GP15, GP14), 10-14 along the end away from USB (GP13 ... GP9), 15-23 back up the other side (GP8 ... GP0). The board prints bare GPIO numbers; they are named GPn here. Less sure: the end row's distance from the far edge is not dimensioned; 1.38 mm (same as the sides) is assumed, which matches the picture to about 0.1 mm. The GP17-GP25 pads on the underside are left out. The USB-C body is approximate (3.3 mm tall, overhangs the edge about 0.5 mm). Thickness not documented (1.6 assumed)."
+}
