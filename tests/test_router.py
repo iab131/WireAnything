@@ -5,6 +5,7 @@ import math
 import trimesh
 
 import wire_anything
+from wire_anything import route
 
 
 def box(lo, hi):
@@ -232,3 +233,22 @@ def test_a_pin_inside_a_keepout_area_can_still_be_reached(tmp_path):
     rep = wire_anything.run(plate_with_lid(tmp_path, pads, [{"id": "A", "from": "p.a", "to": "p.b"}],
                                        keepouts=[{"box": [[15, 5, 0], [35, 25, 10]]}]), None, log=lambda *_: None)
     assert rep["passed"], rep["problems"]
+
+
+def test_mates_are_wires_that_start_and_end_near_each_other():
+    ends = {"A": ((0, 0, 0), (50, 0, 0)), "B": ((0, 3, 0), (50, 5, 0)),   # 3 and 5 mm apart over 50 mm: mates
+            "C": ((50, 2, 0), (0, 2, 0)),                                # the same, drawn the other way round
+            "D": ((0, 20, 0), (50, 20, 0)),                              # 20 mm off: not
+            "E": ((0, 1, 0), (5, 1, 0))}                                 # starts near, but short: not
+    m = route.mates(ends)
+    assert m["A"] == {"B", "C"} and m["C"] == {"A", "B"} and not m["D"] and not m["E"]
+
+
+def test_a_coarse_grid_still_has_a_lane_beside_each_wire(tmp_path):
+    board = box((0, 0, 0), (40, 20, 8))
+    pads = {"a.1": {"at": [5.08, 10.16, 8.0]}, "b.1": {"at": [35.56, 10.16, 8.0]}}
+    path = project(tmp_path, [(board, "base")], pads, [{"id": "W1", "from": "a.1", "to": "b.1"}],
+                   mode="breadboard", grid_mm=1.27, wire_diameter_mm=0.8)
+    _, router = wire_anything.setup(wire_anything.load_project(path), log=lambda *_: None)
+    router.route_all(log=lambda *_: None)
+    assert router.near.sum() > 0                                  # else hug and bundle never apply on this grid

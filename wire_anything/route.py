@@ -2,9 +2,9 @@
 
 Paths: A* on the grid, one wire at a time, moving only in the mode's directions (8 for an enclosure, 4 for a
 breadboard). Every bend, every climb onto a part and every spot already taken by another wire costs extra, and lying
-right beside a wire costs a little less, so wires form flat ribbons with few bends and few crossings. After the first
-pass each wire is ripped up and routed again with all the others in place (rip-up and reroute), so early wires also
-avoid the later ones.
+right beside a wire costs a little less (beside a mate, a wire that starts and ends near this one, less again), so
+wires form flat ribbons and bundles with few bends and few crossings. After the first pass each wire is ripped up and
+routed again with all the others in place (rip-up and reroute), so early wires also avoid the later ones.
 
 Heights: a wire lies on the floor; where it crosses wires already laid it goes over them; it never climbs or drops
 faster than `climb`, and between two bumps close together it stays up instead of bobbing.
@@ -26,17 +26,33 @@ DIRS8 = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
 MODES = {
     # turn45/turn90: extra cost of a bend, in mm of wire; two 45s cost more than one 90, so no zigzags. over_part:
     # cost factor over a part (None: never). climb_cost: per mm of height climbed. cross: per wire crossed, once.
-    # along: per spot run on top of another wire (a pile). hug: cost factor right beside a wire (ribbons).
+    # along: per spot run on top of another wire (a pile). hug: cost factor right beside a wire (ribbons). bundle:
+    # cost factor right beside a mate, a wire that starts and ends near this one (see mates), so the two run together.
     "enclosure": dict(dirs=8, turn45=5.0, turn90=8.0, over_part=1.6, climb_cost=2.0, cross=15.0, along=3.0,
-                      hug=0.85, climb=0.6, bridge=10, smooth=2, passes=3, stub=1.0, slack=10.0, round_to=5.0),
+                      hug=0.85, bundle=0.5, climb=0.6, bridge=10, smooth=2, passes=3, stub=1.0, slack=10.0, round_to=5.0),
     # breadboard: square bends only, flat on the board, around chips, never over them; neat beats short
     "breadboard": dict(dirs=4, turn45=None, turn90=10.0, over_part=None, climb_cost=0.0, cross=60.0, along=12.0,
-                       hug=0.7, climb=1.0, bridge=10, smooth=0, passes=3, stub=0.0, slack=0.0, round_to=2.54),
+                       hug=0.7, bundle=0.5, climb=1.0, bridge=10, smooth=0, passes=3, stub=0.0, slack=0.0, round_to=2.54),
 }
 
 
 class NoRoute(Exception):
     pass
+
+
+def mates(ends, share=0.2):
+    """Wires that should run as a bundle: {id: {ids}} for pairs whose two ends each lie within `share` of the
+    distance they span from the other wire's ends (either way round). ends: {id: (a, b)}, points."""
+    out = {wid: set() for wid in ends}
+    items = list(ends.items())
+    for k, (u, (a, b)) in enumerate(items):
+        for v, (c, d) in items[k + 1:]:
+            reach = share * min(math.dist(a, b), math.dist(c, d))
+            if max(math.dist(a, c), math.dist(b, d)) <= reach or \
+                    max(math.dist(a, d), math.dist(b, c)) <= reach:
+                out[u].add(v)
+                out[v].add(u)
+    return out
 
 
 class Router:
@@ -89,6 +105,7 @@ class Router:
                 if end not in self.pads:
                     raise ValueError(f"wire {w['id']}: no pad named {end!r}")
         self.wires = wires
+        self.mates = mates({w["id"]: (self.pads[w["from"]][0], self.pads[w["to"]][0]) for w in wires})
         self.cells = {}                                     # wire id -> its path, as grid spots
         self.cover = {}                                     # wire id -> spots it takes, and spots beside it
         L = sp.floor.shape[0]
@@ -207,6 +224,8 @@ class Router:
         sp, o = self.view(w["id"]), self.o
         width = 2 * (sp.r + self.sp.r)                      # about how far a crossing runs over another wire
         ok, at_own, sa, sb, ea, eb = self.rules(w, free_exits)
+        pull = self.pull(w)
+        bundle = o["bundle"] if pull else 1.0
         if CORE is not None and all(0 <= c[1] < sp.nx and 0 <= c[2] < sp.ny for c in (sa, sb)):
             def mask(cells):
                 m = np.zeros((sp.nx, sp.ny), bool)
@@ -215,14 +234,15 @@ class Router:
                 return m
             near_own, blocked, gap = ok.spots
             res = CORE.path(sp.inside, self.over, self.used, self.stack, gap, self.near, self.axis, sp.floor, sp.ceil,
-                            mask(near_own), mask(blocked), sa, sb, -1 if ea is None else ea, -1 if eb is None else eb,
+                            mask(near_own), mask(blocked), self.spots(pull), sa, sb, -1 if ea is None else ea,
+                            -1 if eb is None else eb,
                             self.dirs, [math.hypot(*d) * sp.step for d in self.dirs], list(self.turn_cost.items()),
-                            sp.step, width, o["over_part"], o["hug"], o["along"], o["cross"], o["climb_cost"])
+                            sp.step, width, o["over_part"], o["hug"], bundle, o["along"], o["cross"], o["climb_cost"])
             if res is None:
                 raise NoRoute(f"wire {w['id']}: no way from {w['from']} to {w['to']}")
             return res
 
-        cheapest = min(o["hug"], 1.0)
+        cheapest = min(o["hug"], bundle, 1.0)
 
         def h(v):
             di, dj = abs(v[1] - sb[1]), abs(v[2] - sb[2])
@@ -261,7 +281,7 @@ class Router:
                     if di and dj and not (self.passable(ok, u, (u[1] + di, u[2]), sp) and
                                           self.passable(ok, u, (u[1], u[2] + dj), sp)):
                         continue                            # no cutting a corner past something
-                    self.relax(o, sp, u, d, v, nd_, di, dj, tc, g, at_own, width, dist, prev, q, h)
+                    self.relax(o, sp, u, d, v, nd_, di, dj, tc, g, at_own, width, dist, prev, q, h, pull, bundle)
         if not found:
             raise NoRoute(f"wire {w['id']}: no way from {w['from']} to {w['to']}")
         out, s = [], prev[(goal, 0)]
@@ -271,7 +291,18 @@ class Router:
         out.append(s[0])
         return out[::-1], dist[(goal, 0)]
 
-    def relax(self, o, sp, u, d, v, nd_, di, dj, tc, g, at_own, width, dist, prev, q, h):
+    def pull(self, w):
+        """The spots right beside wire w's mates laid already (see mates): there a step costs `bundle`, not `hug`."""
+        return set().union(*(self.cover[m][1] for m in self.mates.get(w["id"], ()) if m in self.cover))
+
+    def spots(self, cells):
+        """A [level, i, j] mask of the grid spots in cells."""
+        m = np.zeros(self.used.shape, bool)
+        if cells:
+            m[tuple(np.array(list(cells), int).T)] = True
+        return m
+
+    def relax(self, o, sp, u, d, v, nd_, di, dj, tc, g, at_own, width, dist, prev, q, h, pull, bundle):
         """One step of the search: the cost of going from u (heading d) to v (heading nd_)."""
         nd = len(self.dirs)
         step = math.hypot(di, dj) * sp.step
@@ -284,7 +315,9 @@ class Router:
             extra = o["along"] * along + o["cross"] * (self.used[v] - along) * step / width
         else:
             extra = 0.0
-            if self.near[v]:
+            if v in pull:
+                mult *= bundle
+            elif self.near[v]:
                 mult *= o["hug"]
         climb = abs(sp.floor[v] - sp.floor[u]) if np.isfinite(sp.floor[v]) and np.isfinite(sp.floor[u]) else 0.0
         ng = g + step * mult + extra + tc + o["climb_cost"] * climb
@@ -464,11 +497,13 @@ class Router:
 
     def footprint(self, cells, r):
         """Spots a wire of radius r along cells takes (a typical wire centred there would touch it) with the way it
-        runs there, and spots one lane over: on the level of the wire's own heights in each column."""
+        runs there, and spots one lane over (up to 0.35 mm past touching, or the next grid spot on a coarser grid):
+        on the level of the wire's own heights in each column."""
         sp = self.sp
         touch = r + sp.r
+        lane = max(touch + 0.35, sp.step * 1.01)
         taken, beside = {}, set()
-        m = int(math.ceil((touch + 0.35) / sp.step))
+        m = int(math.ceil(lane / sp.step))
         for k in range(len(cells) - 1):
             ca, cb = cells[k], cells[k + 1]
             a, b = sp.xy(*ca), sp.xy(*cb)
@@ -484,7 +519,7 @@ class Router:
                         if not (0 <= ci < sp.nx and 0 <= cj < sp.ny):
                             continue
                         dd = math.dist(sp.xy(ci, cj), (x, y))
-                        if dd >= touch + 0.35:
+                        if dd >= lane:
                             continue
                         key = (src, ci, cj)
                         if key not in level:

@@ -15,6 +15,8 @@ Score per case: passed (every wire routed, every check met) comes first. Then `c
     cost = extra bends/wire + 2 * height reversals/wire + 3 * crossings/wire + 2 * (mean detour - 1)
 Extra bends are bends beyond the fewest a wire between its two ends could have (Freerouting's scoring idea: measure
 against a lower bound, not raw counts): 0 if the ends line up along an allowed direction, else 1.
+`bundled` (higher is neater; not part of cost): for wires that start near each other and end near each other, the
+share of their length run side by side (bundled() below); blank when a case has no such pair.
 A case that fails has no cost; the summary counts it as failed instead. Seconds are reported, not scored.
 With --compare, each case's cost is divided by its cost in the earlier run, and the summary gives the geometric mean
 of those ratios per split (below 1: neater), over cases that pass in both runs, so big cases don't drown small ones.
@@ -37,16 +39,47 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 
 from . import check, gen, load_project, run, setup
+from .route import mates
 
 COLS = ("split", "wires", "passed", "unrouted", "problems", "crossings", "extra_bends_per_wire",
-        "height_reversals_per_wire", "mean_detour", "cost", "seconds")
-NEAT = ("crossings_per_wire", "extra_bends_per_wire", "height_reversals_per_wire", "mean_detour", "cost", "seconds")
+        "height_reversals_per_wire", "mean_detour", "cost", "bundled", "seconds")
+NEAT = ("crossings_per_wire", "extra_bends_per_wire", "height_reversals_per_wire", "mean_detour", "cost", "bundled",
+        "seconds")
 TEST_SEED = 1001
 
 
 def cost(r):
     return round(r["extra_bends_per_wire"] + 2 * r["height_reversals_per_wire"] + 3 * r["crossings_per_wire"]
                  + 2 * (r["mean_detour"] - 1), 3)
+
+
+def bundled(wires):
+    """How well wire pairs that start near each other and end near each other (route.mates) run as a bundle: the
+    mean, over such pairs, of the share of the shorter wire that lies within one wire width of the other (gap between
+    them at most one more wire). None if no pair qualifies."""
+    paths = {w["id"]: [tuple(q) for q in w["path"]] for w in wires}
+    r = {w["id"]: w["diameter_mm"] / 2 for w in wires}
+    pairs = {tuple(sorted((u, v))) for u, vs in mates({k: (p[0], p[-1]) for k, p in paths.items()}).items() for v in vs}
+    if not pairs:
+        return None
+
+    def gap(p, pts):                                   # how far point p lies from the polyline pts
+        best = math.inf
+        for a, b in zip(pts, pts[1:]):
+            ab = [b[q] - a[q] for q in range(3)]
+            n = sum(x * x for x in ab)
+            t = 0.0 if n < 1e-12 else max(0.0, min(1.0, sum((p[q] - a[q]) * ab[q] for q in range(3)) / n))
+            best = min(best, math.dist(p, [a[q] + t * ab[q] for q in range(3)]))
+        return best
+
+    shares = []
+    for u, v in pairs:
+        if check.shape(paths[u])["length_mm"] > check.shape(paths[v])["length_mm"]:
+            u, v = v, u
+        pts = list(check.samples(paths[u], 0.5))
+        reach = 2 * (r[u] + r[v])
+        shares.append(sum(gap(p, paths[v]) <= reach for p in pts) / len(pts))
+    return round(sum(shares) / len(shares), 3)
 
 
 def fewest_bends(a, b, mode):
@@ -110,6 +143,7 @@ def one(job):
     out["extra_bends_per_wire"] = round(extra / max(len(r["wires"]), 1), 3)
     out["cost"] = cost(out)
     out["length_mm"] = round(sum(w["length_mm"] for w in r["wires"]))
+    out["bundled"] = bundled(r["wires"])
     h = human(path, load_project(path), r["mode"])
     if h:
         out["human"] = h
@@ -136,7 +170,8 @@ def summary(results):
         ok = [r for r in rs if r["passed"]]
         if rs:
             out[split] = {"cases": len(rs), "passed": len(ok),
-                          **{k: round(sum(r[k] for r in ok) / len(ok), 3) if ok else None for k in NEAT}}
+                          **{k: round(sum(v) / len(v), 3) if v else None
+                             for k in NEAT for v in [[r[k] for r in ok if r.get(k) is not None]]}}
     return out
 
 

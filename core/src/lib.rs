@@ -31,7 +31,8 @@ impl PartialOrd for Item {
 /// (its own size). `stack`: other wires' thickness at each spot; a spot is open while it is at most `gap`.
 /// `width`: about how far a crossing runs over another wire. `ea`/`eb`: exit directions (index into `dirs`), -1
 /// for any. `steps`: each direction's step length in mm. `turns`: (turn, cost) in the order of `Router.turn_cost`.
-/// `near_own`/`blocked`: [i, j] masks of the wire's own pads and its avoid + foreign keep-out spots.
+/// `near_own`/`blocked`: [i, j] masks of the wire's own pads and its avoid + foreign keep-out spots. `pull`: spots
+/// beside the wire's mates, where a step costs `bundle` times its length instead of `hug` times.
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 fn path(
@@ -46,6 +47,7 @@ fn path(
     ceil: PyReadonlyArray3<f64>,
     near_own: PyReadonlyArray2<bool>,
     blocked: PyReadonlyArray2<bool>,
+    pull: PyReadonlyArray3<bool>,
     sa: Spot,
     sb: Spot,
     ea: i64,
@@ -57,11 +59,12 @@ fn path(
     width: f64,
     over_part: Option<f64>,
     hug: f64,
+    bundle: f64,
     along: f64,
     cross: f64,
     climb_cost: f64,
 ) -> Option<(Vec<Spot>, f64)> {
-    let (inside, over, used, stack, gap, near, axis, floor, ceil, near_own, blocked) = (
+    let (inside, over, used, stack, gap, near, axis, floor, ceil, near_own, blocked, pull) = (
         inside.as_array(),
         over.as_array(),
         used.as_array(),
@@ -73,6 +76,7 @@ fn path(
         ceil.as_array(),
         near_own.as_array(),
         blocked.as_array(),
+        pull.as_array(),
     );
     let sh = inside.shape();
     let (nl, nx, ny) = (sh[0] as i64, sh[1] as i64, sh[2] as i64);
@@ -125,7 +129,7 @@ fn path(
         Some(x) if x != 0.0 => x, // `o["over_part"] or 1.0`
         _ => 1.0,
     };
-    let cheapest = hug.min(1.0);
+    let cheapest = hug.min(bundle).min(1.0); // Python min(hug, bundle, 1.0)
     let diag = 2f64.sqrt() - 1.0;
     let h = |v: Spot| {
         let (di, dj) = ((v.1 - sb.1).abs(), (v.2 - sb.2).abs());
@@ -203,7 +207,9 @@ fn path(
                     extra = along * al as f64 + cross * (used[a] - al) as f64 * stp / width;
                 } else {
                     extra = 0.0;
-                    if near[a] != 0 {
+                    if pull[a] {
+                        mult *= bundle;
+                    } else if near[a] != 0 {
                         mult *= hug;
                     }
                 }

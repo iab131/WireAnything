@@ -128,6 +128,7 @@ Override the router's costs for a mode. Most projects never need this.
 | `cross` | 15 | 60 | cost of crossing another wire |
 | `along` | 3 | 12 | cost per spot of lying on top of another wire |
 | `hug` | 0.85 | 0.7 | cost factor right beside another wire (below 1 makes ribbons) |
+| `bundle` | 0.5 | 0.5 | cost factor right beside a wire that starts and ends near this one (makes bundles) |
 | `climb` | 0.6 | 1.0 | how steeply a wire may climb onto a part |
 | `passes` | 3 | 3 | rounds of ripping up and routing again |
 
