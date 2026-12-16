@@ -44,4 +44,6 @@ It runs an A* search on a grid of height maps, one wire at a time, then rips up 
 - **Judge a routing change** on many cases: `python -m wire_anything.bench`. Tune on the `tune` split, then confirm on `test`.
 - **The optional compiled core** (`core/`, Rust) makes the search about 15 times faster: `cd core && maturin build --release`, then install the wheel. Everything works without it.
 
-No licence has been chosen yet.
+## Licence
+
+Free for non-commercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): personal projects, study, research, hobby builds, schools and charities. Commercial use needs a separate licence from the author. This makes the code source-available, not "open source" in the official sense, because it limits who may use it.
