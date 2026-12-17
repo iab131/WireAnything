@@ -43,7 +43,8 @@ def test_unroutable_wire_gets_a_reason_and_the_rest_still_route(tmp_path):
     rep = wire_anything.run(str(tmp_path / "project.json"), str(tmp_path / "out"), log=lambda *_: None)
     assert not rep["passed"]
     [u] = rep["problems"]["unrouted"]
-    assert u["wire"] == "IN" and "close off every way" in u["why"]
+    assert u["wire"] == "IN" and "close off every way" in u["why"] and u["code"] == "sealed"
+    assert rep["failures"] == [{"code": "sealed", "wire": "IN", "wires": ["IN"], "at": None, "detail": u["why"]}]
     assert [w["id"] for w in rep["wires"]] == ["OK"] and rep["wires"][0]["status"] == "ok"
     text = (tmp_path / "out" / "report.txt").read_text()
     assert "FAILED IN" in text and "OK" in text

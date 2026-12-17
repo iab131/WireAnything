@@ -8,9 +8,14 @@ description = "The A* search of Wire Anything's router, compiled"
 name = "wire_anything_core"
 crate-type = ["cdylib"]
 
+[features]
+default = ["python"]
+python = ["dep:pyo3", "dep:numpy"]   # the Python module; the browser build (wasm32) leaves it out
+
 [dependencies]
-pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
-numpy = "0.30"
+ndarray = "0.17"
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"], optional = true }
+numpy = { version = "0.30", optional = true }
 
 [profile.release]
 lto = true

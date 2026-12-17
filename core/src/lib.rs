@@ -3,10 +3,9 @@
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
-use numpy::{PyReadonlyArray2, PyReadonlyArray3, PyReadonlyArray4};
-use pyo3::prelude::*;
+use ndarray::{ArrayView2, ArrayView3, ArrayView4};
 
-type Spot = (i64, i64, i64); // (level, i, j)
+pub type Spot = (i64, i64, i64); // (level, i, j)
 
 #[derive(PartialEq)]
 struct Item(f64, f64, Spot, usize); // f, g, spot, direction: compared like the Python tuple
@@ -33,28 +32,27 @@ impl PartialOrd for Item {
 /// for any. `steps`: each direction's step length in mm. `turns`: (turn, cost) in the order of `Router.turn_cost`.
 /// `near_own`/`blocked`: [i, j] masks of the wire's own pads and its avoid + foreign keep-out spots. `pull`: spots
 /// beside the wire's mates, where a step costs `bundle` times its length instead of `hug` times.
-#[pyfunction]
 #[allow(clippy::too_many_arguments)]
-fn path(
-    inside: PyReadonlyArray3<bool>,
-    over: PyReadonlyArray3<bool>,
-    used: PyReadonlyArray3<i64>,
-    stack: PyReadonlyArray3<f64>,
-    gap: PyReadonlyArray3<f64>,
-    near: PyReadonlyArray3<i64>,
-    axis: PyReadonlyArray4<i64>,
-    floor: PyReadonlyArray3<f64>,
-    ceil: PyReadonlyArray3<f64>,
-    near_own: PyReadonlyArray2<bool>,
-    blocked: PyReadonlyArray2<bool>,
-    pull: PyReadonlyArray3<bool>,
+pub fn search(
+    inside: ArrayView3<bool>,
+    over: ArrayView3<bool>,
+    used: ArrayView3<i64>,
+    stack: ArrayView3<f64>,
+    gap: ArrayView3<f64>,
+    near: ArrayView3<i64>,
+    axis: ArrayView4<i64>,
+    floor: ArrayView3<f64>,
+    ceil: ArrayView3<f64>,
+    near_own: ArrayView2<bool>,
+    blocked: ArrayView2<bool>,
+    pull: ArrayView3<bool>,
     sa: Spot,
     sb: Spot,
     ea: i64,
     eb: i64,
-    dirs: Vec<(i64, i64)>,
-    steps: Vec<f64>,
-    turns: Vec<(i64, f64)>,
+    dirs: &[(i64, i64)],
+    steps: &[f64],
+    turns: &[(i64, f64)],
     step: f64,
     width: f64,
     over_part: Option<f64>,
@@ -64,20 +62,6 @@ fn path(
     cross: f64,
     climb_cost: f64,
 ) -> Option<(Vec<Spot>, f64)> {
-    let (inside, over, used, stack, gap, near, axis, floor, ceil, near_own, blocked, pull) = (
-        inside.as_array(),
-        over.as_array(),
-        used.as_array(),
-        stack.as_array(),
-        gap.as_array(),
-        near.as_array(),
-        axis.as_array(),
-        floor.as_array(),
-        ceil.as_array(),
-        near_own.as_array(),
-        blocked.as_array(),
-        pull.as_array(),
-    );
     let sh = inside.shape();
     let (nl, nx, ny) = (sh[0] as i64, sh[1] as i64, sh[2] as i64);
     let nd = dirs.len();
@@ -172,7 +156,7 @@ fn path(
                 }
             }
         }
-        for &(t, tc) in &turns {
+        for &(t, tc) in turns.iter() {
             let nd_ = (d as i64 + t).rem_euclid(nd as i64) as usize;
             let (di, dj) = dirs[nd_];
             onward(u, u.1 + di, u.2 + dj, &mut next);
@@ -242,7 +226,7 @@ fn path(
     Some((out, dist[goal_state]))
 }
 
-#[pymodule]
-fn wire_anything_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_function(wrap_pyfunction!(path, m)?)
-}
+#[cfg(feature = "python")]
+mod python;
+#[cfg(target_arch = "wasm32")]
+mod wasm;

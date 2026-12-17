@@ -25,15 +25,14 @@ Pads are named by breadboard hole (`13A`) or by a part's connector (`Arduino1.co
 3. Add each chip, module or part sitting on the board as a `box` over its legs, so wires go around it.
 4. Write `wiring.csv` from the connections ([wiring-rules.md](wiring-rules.md)), check, route.
 
-## A dev board beside the breadboard
+## Library boards on a breadboard (an Uno beside it, a Nano plugged in)
 
-A library board (an Uno, a Nano) placed off the breadboard has its pins on top of the board. **In breadboard mode a wire can't climb down off a board**, so its wires often fail with "the only way runs over a part". Instead, give that board's header pins as custom pads at floor height, just outside its edge, each with an `exit` pointing away from the board, and add the board as a `box` part.
+Place them as `boards`, as in an enclosure. In breadboard mode the router never lays a jumper on a board's top. Each pin's pad moves to the first hole past the board's nearest edge, in line with the pin, at the height the board rests on:
 
-Also: wires only run where some base part lies under them. A board beside the breadboard needs a floor there, or its wires have nowhere to go.
+- **A board plugged into the breadboard** (a Nano, a Pico, a module): that hole is a free hole in the pin's own 5-hole strip, which is where the jumper really goes. Put the board's `at` on the breadboard's top, with its pins on holes.
+- **A board beside the breadboard** (an Uno): the jumper plugs into the header socket from above and drops to the table there. Wires only run where some base part lies under them, so add a floor beside the breadboard, level with its top. The cut list measures from that spot, so leave a few cm more for the climb up to the socket.
 
-## A Nano or Pico plugged into the breadboard
-
-The jumper doesn't touch the board's pin: it plugs into a free hole in the same 5-hole strip. So give those free holes as custom pads (named for the pin they connect to, like `NANO.D2`), and add the plugged-in board as a `box` part over the holes it covers. Same for any chip or module plugged into the board.
+`wire-anything pins project.json` shows where each pad landed. A pin whose strip runs under the board (a pin row across the board's middle) still goes to the nearest edge: give that one a custom pad at a free hole of its strip.
 
 ## Things that differ from enclosure mode
 

@@ -60,7 +60,8 @@ def load_project(path, netlist_file=True):
             for key in ("ref", "part", "at"):
                 if key not in b:
                     raise ValueError(f"{path}: a board is missing {key!r}: {b}")
-            mesh, pads, names = parts.place(lib.get(b["part"]), b, p.get("base_normal", (0, 0, 1)), lift)
+            mesh, pads, names = parts.place(lib.get(b["part"]), b, p.get("base_normal", (0, 0, 1)), lift,
+                                            breadboard=p.get("mode") == "breadboard")
             p["parts"].append({"name": b["ref"], "mesh": mesh, "side": b.get("side", "base")})
             clash = set(pads) & set(p["pads"])
             if clash:
@@ -144,10 +145,10 @@ def setup(p, log=print, meshes=None):
 FORMATS = ("stl", "glb", "step", "dxf", "grooves")
 
 
-def run(project, out_dir=None, log=print, formats=("stl", "glb")):
+def run(project, out_dir=None, log=print, formats=("stl", "glb"), progress=None):
     """Route every wire in a project (a path or a dict from load_project). Returns the report; with out_dir, also
     writes result.json, report.txt, cutlist.csv, wiring.wireviz.yml and top.svg there, and the wires in each of
-    formats (see FORMATS)."""
+    formats (see FORMATS). progress: called as each wire is routed, see Router.route_all."""
     if isinstance(project, str):
         project = load_project(project)
     p = project
@@ -155,7 +156,7 @@ def run(project, out_dir=None, log=print, formats=("stl", "glb")):
     meshes = [part_mesh(q) for q in p["parts"]]           # read once, for the checks and the grid
     sp, router = setup(p, log, meshes)
     checked = precheck.check_loaded(p, sp, router, meshes)         # what `check` finds; its ERRORs fail the run, after routing
-    order = router.route_all(log=log)
+    order = router.route_all(log=log, progress=progress)
     turned = router.settle(order, log=log)
     routed = [w for w in p["wires"] if w["id"] in turned]
     ends = {w["id"]: (router.pads[w["from"]][0], router.pads[w["to"]][0]) for w in routed}
@@ -199,12 +200,16 @@ def run(project, out_dir=None, log=print, formats=("stl", "glb")):
         "passed": not bad and not over and not tall and not router.unrouted and not any(x.startswith("ERROR") for x in checked),
         "problems": {
             "check": [x[len("ERROR "):] for x in checked if x.startswith("ERROR")],
-            "unrouted": [{"wire": w["id"], "from": w["from"], "to": w["to"], "why": router.why.get(w["id"], "")}
+            "unrouted": [{"wire": w["id"], "from": w["from"], "to": w["to"], "why": router.why.get(w["id"], ""),
+                          "code": router.why_code.get(w["id"], "sealed")}
                          for w in p["wires"] if w["id"] in router.unrouted],
-            "into_parts_or_lid": [{"wire": a, "what": b, "at": [round(v, 2) for v in sp.back(c)]} for a, b, c in bad[:50]],
+            # check.clearance names the lid (or the part above, which is the ceiling too) in its words for the top
+            "into_parts_or_lid": [{"wire": a, "what": b, "at": [round(v, 2) for v in sp.back(c)],
+                                   "code": "into_lid" if "lid" in b else "into_part"} for a, b, c in bad[:50]],
             "into_parts_or_lid_count": len(bad),
-            "wires_through_each_other": [{"wires": list(k), "at": [round(v, 2) for v in sp.back(c)]} for k, c in over.items()],
-            "piles_too_tall": [{"at": [round(v, 2) for v in sp.xy(*c)], "wires": len(k), "ids": k,
+            "wires_through_each_other": [{"wires": list(k), "at": [round(v, 2) for v in sp.back(c)], "code": "through_wire"}
+                                         for k, c in over.items()],
+            "piles_too_tall": [{"code": "stack_too_tall", "at": [round(v, 2) for v in sp.xy(*c)], "wires": len(k), "ids": k,
                                 "pad": near_pad(router, sp.xy(*c)), "thickness_mm": t, "gap_mm": g}
                                for c, k, t, g in tall[:50]],
         },
@@ -223,6 +228,7 @@ def run(project, out_dir=None, log=print, formats=("stl", "glb")):
         },
         "wires": wires,
     }
+    report["failures"] = coded(report["problems"])
     log(json.dumps({"passed": report["passed"], **{k: (len(v) if isinstance(v, list) else v)
                                                    for k, v in report["problems"].items()}, **report["neatness"]}))
     for line in failures(report):
@@ -350,6 +356,23 @@ def failures(report):
         out.append(f"PROBLEM pile at {fmt(t['at'])} {where}: wires {', '.join(t['ids'])} lie on each other, "
                    f"{t['thickness_mm']} mm thick together, where the gap is {t['gap_mm']} mm")
     return out + [f"PROBLEM check: {x}" for x in report["problems"].get("check", [])]
+
+
+def coded(problems):
+    """Every problem as {code, wire (or None), wires, at (or None), detail}, so a program can act on each without
+    reading the words. The codes: an unrouted wire's (see Router.diagnose), into_lid, into_part, through_wire,
+    stack_too_tall, check_error."""
+    out = [{"code": u["code"], "wire": u["wire"], "wires": [u["wire"]], "at": None, "detail": u["why"]}
+           for u in problems["unrouted"]]
+    out += [{"code": b["code"], "wire": b["wire"], "wires": [b["wire"]], "at": b["at"], "detail": b["what"]}
+            for b in problems["into_parts_or_lid"]]
+    out += [{"code": "through_wire", "wire": o["wires"][0], "wires": o["wires"], "at": o["at"],
+             "detail": f"wires {o['wires'][0]} and {o['wires'][1]} pass through each other"}
+            for o in problems["wires_through_each_other"]]
+    out += [{"code": "stack_too_tall", "wire": None, "wires": t["ids"], "at": t["at"], "pad": t["pad"],
+             "detail": f"{t['wires']} wires lie on each other, {t['thickness_mm']} mm thick together, where the gap "
+                       f"is {t['gap_mm']} mm"} for t in problems["piles_too_tall"]]
+    return out + [{"code": "check_error", "wire": None, "wires": [], "at": None, "detail": x} for x in problems["check"]]
 
 
 def text_report(report):

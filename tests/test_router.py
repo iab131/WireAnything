@@ -165,7 +165,7 @@ def plate_with_lid(tmp_path, pads, wires, **extra):
     tmp_path.mkdir(parents=True, exist_ok=True)
     base = box((0, 0, 0), (50, 30, 2))
     lid = trimesh.boolean.difference([box((-1, -1, 2), (51, 31, 9)), box((1, 1, 1.9), (49, 29, 7))])
-    return project(tmp_path, [(base, "base"), (lid, "lid")], pads, wires, grid_mm=0.5, wire_diameter_mm=0.5, **extra)
+    return project(tmp_path, [(base, "base"), (lid, "lid")], pads, wires, **{"grid_mm": 0.5, "wire_diameter_mm": 0.5, **extra})
 
 
 def points(rep, wid, step=0.2):
@@ -252,3 +252,52 @@ def test_a_coarse_grid_still_has_a_lane_beside_each_wire(tmp_path):
     _, router = wire_anything.setup(wire_anything.load_project(path), log=lambda *_: None)
     router.route_all(log=lambda *_: None)
     assert router.near.sum() > 0                                  # else hug and bundle never apply on this grid
+
+
+def test_failures_carry_a_code_and_routing_reports_progress(tmp_path):
+    pads = {"g.1": {"at": [25, 15, 2.3]}, **{f"p.{k}": {"at": [5 + 10 * k, 5, 2.3]} for k in range(5)}}
+    wires = [{"id": f"W{k}", "from": f"p.{k}", "to": "g.1"} for k in range(5)]
+    seen = []
+    rep = wire_anything.run(plate_with_lid(tmp_path / "s", pads, wires, wire_diameter_mm=1.6), None,
+                            log=lambda *_: None, progress=seen.append)   # 5 thick wires on one pad: too tall a pile
+    [f] = rep["failures"]
+    assert f["code"] == "stack_too_tall" and f["pad"] == "g.1" and sorted(f["wires"]) == [w["id"] for w in wires]
+    assert rep["problems"]["piles_too_tall"][0]["code"] == "stack_too_tall"
+    first = [e for e in seen if "pass" not in e]
+    assert [e["done"] for e in first] == [1, 2, 3, 4, 5] and {e["total"] for e in first} == {5}
+    assert sorted(e["wire"] for e in first) == [w["id"] for w in wires]
+    assert all(e["pass"] >= 1 for e in seen[5:])
+
+    pads = {"p.a": {"at": [5, 15, 2.3]}, "p.b": {"at": [45, 15, 2.3]}}
+    rep = wire_anything.run(plate_with_lid(tmp_path / "k", pads, [{"id": "A", "from": "p.a", "to": "p.b"}],
+                                           keepouts=[{"box": [[20, -5, 0], [30, 35, 10]]}]), None, log=lambda *_: None)
+    assert [(f["code"], f["wire"]) for f in rep["failures"]] == [("keepout_area", "A")]   # a wall right across
+
+
+def test_coded_lists_every_problem_once():
+    problems = {"unrouted": [{"wire": "A", "from": "a", "to": "b", "why": "w", "code": "crowded"}],
+                "into_parts_or_lid": [{"wire": "B", "what": "into the lid", "at": [1, 2, 3], "code": "into_lid"}],
+                "wires_through_each_other": [{"wires": ["B", "C"], "at": [4, 5, 6], "code": "through_wire"}],
+                "piles_too_tall": [{"code": "stack_too_tall", "at": [7, 8], "wires": 3, "ids": ["A", "B", "C"],
+                                    "pad": "U.1", "thickness_mm": 3, "gap_mm": 2}],
+                "check": ["part x: too small"]}
+    out = wire_anything.coded(problems)
+    assert [f["code"] for f in out] == ["crowded", "into_lid", "through_wire", "stack_too_tall", "check_error"]
+    assert out[1]["at"] == [1, 2, 3] and out[2]["wires"] == ["B", "C"] and out[3]["pad"] == "U.1"
+
+
+def test_breadboard_library_boards_route_from_the_holes_beside_them(tmp_path):
+    """An Uno beside a half breadboard, a BME280 on it: each pin's pad is the hole just past its board's edge, at the
+    height the board rests on, so jumpers never lie on a board's top, and every wire routes."""
+    p = {"mode": "breadboard", "grid_mm": 1.27, "wire_diameter_mm": 1.0,
+         "parts": [{"name": "breadboard", "box": [[0, 0, -8.5], [82.6, 54.6, 0]]},
+                   {"name": "table beside", "box": [[-90, -10, -1], [0, 65, 0]]}],
+         "boards": [{"ref": "UNO", "part": "arduino-uno-r3", "at": [-45, 27.3, 0]},
+                    {"ref": "BME", "part": "adafruit-bme280", "at": [41.91, 27.94, 0], "rotate": 90}],
+         "wires": [{"id": "W1", "from": "UNO.5", "to": "BME.1"}, {"id": "W2", "from": "UNO.6", "to": "BME.3"},
+                   {"id": "W3", "from": "UNO.31", "to": "BME.6"}, {"id": "W4", "from": "UNO.32", "to": "BME.4"}]}
+    (tmp_path / "project.json").write_text(json.dumps(p))
+    loaded = wire_anything.load_project(str(tmp_path / "project.json"))
+    assert loaded["pads"]["BME.1"]["at"] == [53.34, 20.32, 0.55]    # pin at x 48.26, edge at 50.8: two holes out
+    report = wire_anything.run(loaded, log=lambda *a: None)
+    assert report["passed"], report["problems"]

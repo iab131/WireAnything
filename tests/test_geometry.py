@@ -138,6 +138,26 @@ def test_inspect_project(tmp_path, capsys):
     assert "lies BESIDE the base" in run(capsys, "inspect", path)[1]
 
 
+def test_inspect_as_data(tmp_path):
+    path = project(tmp_path)
+    d = geometry.inspect(str(tmp_path / "base.stl"))
+    assert d["units"] == "mm" and d["largest_mm"] == 60 and d["size"] == [60, 40, 8]
+    assert [b["triangles"] for b in d["bodies"]] == [12, 12] and all(b["watertight"] for b in d["bodies"])
+    assert [q["height"] for q in d["levels"]] == [2, 8] and d["levels"][1]["extent"]["x"] == [10, 14]
+    raw = json.loads(open(path).read())
+    del raw["parts"][1]["move"]                                         # the lid lies beside the base, on the bed
+    open(path, "w").write(json.dumps(raw))
+    d = geometry.inspect(path)
+    assert [(q["name"], q["side"]) for q in d["parts"]] == [("base", "base"), ("lid", "lid")]
+    [lid] = d["lids"]
+    assert lid["placement"] == "beside" and lid["suggest_move"] == [-100, 0, 8]   # centred over it, on its top
+    raw["parts"][1]["move"] = lid["suggest_move"]
+    open(path, "w").write(json.dumps(raw))
+    assert geometry.inspect(path)["lids"][0] == {"name": "lid", "placement": "over", "cover": 1.0, "lowest": 8.0,
+                                                  "too_low": False, "suggest_move": None}
+    json.dumps(d)                                                       # plain data, ready for JSON
+
+
 def test_probe(tmp_path, capsys):
     path = project(tmp_path, clearance_mm=0.1)
     code, out = run(capsys, "probe", path, "30", "20")

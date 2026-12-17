@@ -14,6 +14,11 @@ In a project, "boards": [{"ref": "U1", "part": "rpi-pico", "at": [x, y, z], "rot
 centre at `at`, lying on the base (its top faces base_normal), turned `rotate` degrees. Each pin becomes a pad named
 U1.<number>, also reachable as U1.<name> when that name is unique on the board. A wire leaves each pin straight
 toward the nearest edge of the board.
+
+On a breadboard a jumper never lies on a board's top: it plugs into a free hole in the pin's own 5-hole strip (a
+board plugged in), or into the header socket from above and drops to the table (a board beside the breadboard). So
+there each pin's pad is the first hole past the board's nearest edge, in line with the pin (whole 2.54 mm steps), at
+the height the board rests on.
 """
 import glob
 import json
@@ -48,9 +53,10 @@ class Library:
         return self.entries[key]
 
 
-def place(entry, board, normal=(0, 0, 1), lift=0.3):
+def place(entry, board, normal=(0, 0, 1), lift=0.3, breadboard=False, hole=2.54):
     """A placed board: its box mesh, its pads {name: {"at", "exit"}} and name aliases {alias: name}.
-    lift: how far above the board's top a wire's centre sits on a pin (wire radius plus clearance)."""
+    lift: how far above the board's top a wire's centre sits on a pin (wire radius plus clearance).
+    breadboard: each pad moves to the hole just past the board's nearest edge (see the module's notes)."""
     ref = board["ref"]
     L, W, T = entry["size_mm"]
     a = math.radians(board.get("rotate", 0))
@@ -68,7 +74,11 @@ def place(entry, board, normal=(0, 0, 1), lift=0.3):
         edges = {(1, 0): L / 2 - x, (-1, 0): x + L / 2, (0, 1): W / 2 - y, (0, -1): y + W / 2}
         out = min(edges, key=edges.get)                    # straight toward the nearest edge
         name = f"{ref}.{pin['number']}"
-        pads[name] = {"at": [round(float(v), 4) for v in at + to_model @ (x, y, T + lift)],
+        spot = (x, y, T + lift)
+        if breadboard:                                     # whole holes out, clear of the edge by the wire's width
+            k = math.ceil((edges[out] + 2 * lift) / hole - 1e-9)
+            spot = (x + out[0] * k * hole, y + out[1] * k * hole, lift)
+        pads[name] = {"at": [round(float(v), 4) for v in at + to_model @ spot],
                       "exit": [round(float(v), 6) for v in to_model @ (out[0], out[1], 0)], "label": pin.get("name", "")}
         names.setdefault(pin.get("name"), []).append(name)
     for n, found in names.items():

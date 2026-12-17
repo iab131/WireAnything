@@ -568,12 +568,16 @@ class Router:
             return (not power, abs(pa[0] - pb[0]) * abs(pa[1] - pb[1]) + math.dist(pa[:2], pb[:2]))
         return sorted(self.wires, key=key)
 
-    def route_all(self, log=print):
+    def route_all(self, log=print, progress=None):
         """Route every wire; returns the routed wires in routing order. A wire with no way at all is left out and
-        listed in self.unrouted, so one blocked wire doesn't stop the rest."""
+        listed in self.unrouted (why in self.why, its code in self.why_code), so one blocked wire doesn't stop the
+        rest. progress, if given, is called after each wire: {"done", "total", "wire"}, plus "pass" (from 1) in the
+        rip-up passes."""
         order = sorted(self.order(), key=lambda w: self.kept(w) is None)   # locked wires first: the rest go round them
-        angled, self.unrouted, self.why = set(), [], {}
-        for w in order:
+        angled, self.unrouted, self.why, self.why_code = set(), [], {}, {}
+        for k, w in enumerate(order):
+            if progress and k:                              # the wire before is done (routed or not)
+                progress({"done": k, "total": len(order), "wire": order[k - 1]["id"]})
             try:
                 cells = self.best(w)
             except NoRoute:
@@ -581,15 +585,17 @@ class Router:
                     cells = self.best(w, free_exits=True)    # no room straight out of a pad: leave it any way
                 except NoRoute:
                     self.unrouted.append(w["id"])
-                    self.why[w["id"]] = self.diagnose(w)
+                    self.why_code[w["id"]], self.why[w["id"]] = self.diagnose(w)
                     log(f"no way for wire {w['id']} ({w['from']} -> {w['to']}): {self.why[w['id']]}")
                     continue
                 angled.add(w["id"])
             self.place(w["id"], cells)
+        if progress and order:
+            progress({"done": len(order), "total": len(order), "wire": order[-1]["id"]})
         order = [w for w in order if w["id"] in self.cells]
         for p in range(self.o["passes"]):                  # rip up and reroute each wire, all others in place
             changed = 0
-            for w in order:
+            for k, w in enumerate(order):
                 old = self.cells[w["id"]]
                 self.place(w["id"], old, -1)
                 try:
@@ -598,6 +604,8 @@ class Router:
                     cells = old
                 self.place(w["id"], cells)
                 changed += cells != old
+                if progress:
+                    progress({"pass": p + 1, "done": k + 1, "total": len(order), "wire": w["id"]})
             log(f"reroute pass {p + 1}: {changed} wires moved")
             if not changed:
                 break
@@ -606,9 +614,11 @@ class Router:
                                                                      # crossed over another still lies over it
 
     def diagnose(self, w):
-        """Why wire w has no way, in plain words: retry with one rule relaxed at a time and name the first one
-        that lets it through."""
+        """Why wire w has no way: (code, plain words). Retries with one rule relaxed at a time and names the first
+        one that lets it through. Codes: crowded, boxed_in, over_part, keepout_area, lid_before, else sealed."""
         sp, o = self.sp, self.o
+        codes = {"room": "crowded", "keepout": "boxed_in", "over": "over_part", "boxes": "keepout_area",
+                 "avoid": "lid_before"}
         tries = [("room", "other wires already fill every way between its pins: move parts apart, use thinner "
                           "wire, or route this wire first"),
                  ("keepout", "other pins block every way out: give its pin more space, or pick a pin nearer the edge"),
@@ -632,12 +642,12 @@ class Router:
                 else:
                     continue
                 self.best(w, free_exits=True)
-                return reason
+                return codes[what], reason
             except NoRoute:
                 pass
             finally:
                 self.stack, self.keepout, o["over_part"], self.avoid, self.boxes = saved
-        return "parts, walls or the lid close off every way between its pins: check the pins sit inside the open space"
+        return "sealed", "parts, walls or the lid close off every way between its pins: check the pins sit inside the open space"
 
     def settle(self, order, log=print, rounds=4):
         """Lay every wire, then run the checks. A wire that got stuck (no room to go over another under the lid),

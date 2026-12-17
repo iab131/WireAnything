@@ -205,6 +205,7 @@ def test_check_errors_fail_the_route_and_warnings_are_listed(tmp_path):
     rep = wire_anything.run(path, str(tmp_path / "out"), log=lambda *_: None)
     assert not rep["passed"] and not rep["problems"]["unrouted"]                    # routed all the same
     assert rep["problems"]["check"][0].startswith("part metres: largest size is 0.06 mm")
+    assert [f["code"] for f in rep["failures"]] == ["check_error"] * len(rep["problems"]["check"])
     text = (tmp_path / "out" / "report.txt").read_text().splitlines()
     assert text[0].startswith("FAILED") and text[2].startswith("PROBLEM check: part metres: largest size")
     assert wire_anything.failures(rep) == [f"PROBLEM check: {x}" for x in rep["problems"]["check"]]

@@ -22,26 +22,27 @@ Console lines like `rerouted W4 around a clash a check found (normal; ...)` are 
 
 Each line names its own cause. Change the input, never the routed paths.
 
-| The line ends with | What to do |
-|---|---|
-| `other wires already fill every way between its pins` | The channel is full. Move a part to open a wider way, use thinner wire, or lay this wire earlier (give it red or black, which go first). |
-| `other pins block every way out` | Its pin is boxed in by other pins. Pick a pin with the same function nearer the board's edge, or leave more room round it. |
-| `the only way runs over a part, which this mode does not allow` | Breadboard mode never crosses a part. Move the part, or route around it. On a breadboard, a library board placed beside the breadboard often causes this: see [breadboard.md](breadboard.md). |
-| `a keep-out area closes off every way` | A `keepouts` box blocks it. Move or shrink the box, or give the wire `via` points round it. |
-| `the only ways were where it got stuck under the lid before` | The wire found room only where an earlier try hit the lid. Lower nearby wires, use thinner wire, or raise the lid. |
-| `parts, walls or the lid close off every way` | The pin is outside the open space or sealed in. Check its pad height with `wire-anything probe`, that base_normal points the right way, and that the lid sits over the base (`wire-anything inspect project.json`). |
+| The line ends with | `code` in result.json | What to do |
+|---|---|---|
+| `other wires already fill every way between its pins` | `crowded` | The channel is full. Move a part to open a wider way, use thinner wire, or lay this wire earlier (give it red or black, which go first). |
+| `other pins block every way out` | `boxed_in` | Its pin is boxed in by other pins. Pick a pin with the same function nearer the board's edge, or leave more room round it. |
+| `the only way runs over a part, which this mode does not allow` | `over_part` | Breadboard mode never crosses a part. Move the part, or route around it. On a breadboard, a library board placed beside the breadboard often causes this: see [breadboard.md](breadboard.md). |
+| `a keep-out area closes off every way` | `keepout_area` | A `keepouts` box blocks it. Move or shrink the box, or give the wire `via` points round it. |
+| `the only ways were where it got stuck under the lid before` | `lid_before` | The wire found room only where an earlier try hit the lid. Lower nearby wires, use thinner wire, or raise the lid. |
+| `parts, walls or the lid close off every way` | `sealed` | The pin is outside the open space or sealed in. Check its pad height with `wire-anything probe`, that base_normal points the right way, and that the lid sits over the base (`wire-anything inspect project.json`). |
 
 ## PROBLEM lines: a wire has a path, but it doesn't fit
 
-| Line | What to do |
-|---|---|
-| `PROBLEM W3 (...): into the lid` or `into the lid or a part above by X mm` | The lid is too low for that wire there. Use thinner wire, move the wire's ends so its path avoids the low spot, or raise the lid. |
-| `PROBLEM pile at (x, y, z) at pad P: wires W1, W2 lie on each other, X mm thick together, where the gap is Y mm` | Too many wires stacked in one place. If it is at a pad where a chain of wires meets, wire that net as a star from the controller instead of a chain, or give the pin more headroom. Elsewhere: spread the wires (move a part, or give one wire `via` points). |
+| Line | `code` in result.json | What to do |
+|---|---|---|
+| `PROBLEM W3 (...): into the lid` or `into the lid or a part above by X mm` | `into_lid` (`into_part` for `into a part by X mm` or `through a part at its joint`) | The lid is too low for that wire there. Use thinner wire, move the wire's ends so its path avoids the low spot, or raise the lid. |
+| `PROBLEM pile at (x, y, z) at pad P: wires W1, W2 lie on each other, X mm thick together, where the gap is Y mm` | `stack_too_tall` | Too many wires stacked in one place. If it is at a pad where a chain of wires meets, wire that net as a star from the controller instead of a chain, or give the pin more headroom. Elsewhere: spread the wires (move a part, or give one wire `via` points). |
 
 ## result.json, for details
 
 - `wires`: each wire's `path` (model coordinates), cut length, size and status. Copy a `path` here to lock a wire.
-- `problems`: `unrouted` (with `why`), `piles_too_tall`, and each wire's issues.
+- `problems`: `unrouted` (with `why`), `piles_too_tall`, and each wire's issues. Each entry also has a `code` (the tables above; `through_wire` for two wires through each other).
+- `failures`: every problem in one list, `{code, wire, wires, at, detail}` (a pile also has `pad`). `check_error` is a `PROBLEM check:` line. Programs should act on `code`, never on the words.
 - `skipped_pins`: KiCad netlist pins on parts you didn't place.
 - `"kept": false` on a wire you locked: its lock was dropped, because a pin moved or a keep-out area now covers it.
 - `neatness` and `lid_clearance`.
