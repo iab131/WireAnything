@@ -24,6 +24,8 @@ Always list the library with the command. Don't trust a list in any doc: the lib
 
 **Placing a board so two of its pins land on known points** (common on breadboards, where you know which holes two pins sit in): place it at `[0, 0, 0]` with rotate 0, run `pins`, then solve for the offset: `at = known_point − pin_position`. Try the four rotations if the pins don't line up.
 
+**A board mounted upside down** (a display facing out through the lid, a breakout glued face down) has its pins mirrored, and `rotate` can't mirror. `--show KEY --notes` says which side faces down at rotate 0. If the user mounts it the other way, give its pins as custom pads in mirrored order (flip the sign of each pin's board x, then turn as `rotate` would), add its body as a `box` part, and tell the user. Displays are the common case: an entry "seen from the back" sits glass down, but a screen you look at from above sits glass up, so ask.
+
 The tool sets each pin's height itself (board top + wire radius + clearance) and sends each wire straight out toward the board's nearest edge.
 
 ## Parts that are not in the library

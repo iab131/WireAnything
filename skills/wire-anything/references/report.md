@@ -11,7 +11,7 @@ It says nothing about electrics: voltage, current and what each pin does are you
 ## The layout of report.txt
 
 1. `PASSED (enclosure, 12 wires routed, 0 not)` or `FAILED (...)`. Only this line decides.
-2. One line per failed or troubled wire: `FAILED ...` and `PROBLEM ...` lines. Act on these. `PROBLEM check: ...` lines are the ERRORs `wire-anything check` finds (a pin in the wrong place, a model in metres); they fail the run even when every wire routed. A `check:` heading follows with the warnings, which don't fail it.
+2. One line per failed or troubled wire: `FAILED ...` and `PROBLEM ...` lines. Act on these. `PROBLEM check: ...` lines are the ERRORs `wire-anything check` finds (a pin in the wrong place, a model in metres); they fail the run even when every wire routed. `NOTE ...` lines name a wire that goes the long way round (over twice its straight distance and 50 mm more), usually to avoid crossing another wire. They don't fail the run: if the user wants it shorter, turn the board so its pins face where the wire goes (the usual cause), give the wire a `via` point, or move a part. A `check:` heading follows with the warnings, which don't fail it.
 3. Every wire: id, status, its ends (`ESP.25 (IO21)`: pin number, then label), cut length and bends.
 4. Neatness: crossings, bends per wire, height reversals, total length to cut.
 5. In enclosure mode with a lid: `lid clearance: least room between a wire and the lid above it ... mm`. Give this number to the user.

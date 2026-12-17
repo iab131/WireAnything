@@ -15,7 +15,7 @@ ESP.IO22,BME.SCK,yellow,,,I2C clock: the Adafruit board labels SCL as SCK
 JACK.+,RELAY.COM,red,20,,lamp supply: 1.5 A
 ```
 
-The first four rows are the wiring of the example project `examples/esp32-bme280-box`, which routes and passes. Note the board's own labels: this breakout calls its I2C pins SDI and SCK, so `BME.SDA` would not exist.
+The first four rows are the wiring of the example project `wire_anything/examples/esp32-bme280-box`, which routes and passes. Note the board's own labels: this breakout calls its I2C pins SDI and SCK, so `BME.SDA` would not exist.
 
 - **Use real pin names only.** Take every name from `wire-anything pins project.json`, then run `wire-anything check project.json`. It lists every unknown or ambiguous name at once, with close matches.
 - A pin is `REF.number` (`ESP.25`), or `REF.label` (`ESP.IO21`) when that label appears once on its board. A label that appears several times, like `GND`, must be named by number. `check` lists the matching numbers.
@@ -24,7 +24,7 @@ The first four rows are the wiring of the example project `examples/esp32-bme280
 
 ## Ground
 
-Every device that exchanges signals with another (a board, a sensor, a button, a buzzer) needs a ground wire back to the same ground.
+Every device that exchanges signals with another (a board, a sensor, a button, a buzzer, a motor driver) needs a ground wire back to the same ground. This holds when they run from different supplies too, such as a board on USB and a motor driver on a battery.
 - With one controller and several devices, give each device its own wire to the controller's nearest GND pin.
 - When devices sit side by side, chaining ground from one device to the next is fine and shorter.
 
@@ -55,11 +55,12 @@ If you cannot map a firmware name to a pin with certainty, ask the user. This is
 Colour names the router knows: red, black, orange, blue, yellow, green, white, purple, brown, grey (or gray). The MCP `set_wires` tool accepts only red, black, blue, green, yellow, orange, purple and white.
 
 - Red for power, black for ground, one colour per signal. The router lays red and black wires first.
+- With two supplies, red for the higher voltage and orange for the other (5 V red, 3.3 V orange).
 - With more signals than colours, repeat a colour and say which is which in `note`. A keyboard can use one colour for all rows and another for all columns.
 
 ## Wire size
 
-Signal wires and small supplies (a sensor's 3.3 V, a button, a small buzzer) use the project default, `wire_diameter_mm`.
+**Ask which wire the user will use, and set the project default, `wire_diameter_mm`, to its outer diameter.** Every wire's thickness counts when the tool checks that the wires fit under the lid, so a guessed size can pass a build that won't close. Signal wires and small supplies (a sensor's 3.3 V, a button, a small buzzer) use that default.
 
 Wires that carry real current (a battery, motors, servos, LED strips, a lamp, a heater) need a thicker wire. Ask the user for the current, or for the wire they plan to buy. For short runs inside a box:
 
@@ -81,13 +82,17 @@ Give the size as `awg` (18, 20, 22, 24 or 26 only), which the tool turns into an
 | 24 | 1.4 mm |
 | 26 | 1.3 mm |
 
-Any other wire (30 AWG wire-wrap, silicone wire, enamelled wire) needs its real outer diameter in `diameter_mm`, from its datasheet. Don't guess it.
+Any other wire (30 AWG wire-wrap, silicone wire, enamelled wire) needs its real outer diameter in `diameter_mm`, from its datasheet or the user's own measurement. Don't guess it.
 
 A custom pad's height uses the project's default wire size. If a thick wire ends on a custom pad, raise that pad by the difference in radius.
 
 ## Nets with three or more pins
 
 Chain the pins in the order a person would solder them, or give a KiCad netlist, which the tool turns into the shortest tree itself.
+
+## Pins left unconnected
+
+List every control pin you leave open (enable, shutdown, gain, mode, address, channel select) and what it does when open. If the user's sources settle it (firmware settings count, such as an I2C address or a reset pin set to -1), follow them. If not, ask. If the user doesn't know either, use the board's default and tell them how to check it.
 
 ## Common circuits
 
@@ -102,5 +107,6 @@ Chain the pins in the order a person would solder them, or give a KiCad netlist,
 The tool checks none of these. Say so in your hand-back when you see one:
 - An LED strip or servos powered from a board's 3V3 or 5V pin. A board's regulator gives a few hundred mA at most.
 - A relay coil or motor fed straight from a GPIO.
+- A motor whose stall current is above its driver's continuous rating (a TB6612 gives 1.2 A per channel, 3.2 A in short peaks). Short stalls are fine; a jammed wheel overheats the driver.
 - A buzzer that draws more than about 20 mA from a GPIO. A passive piezo is fine; a magnetic buzzer needs a transistor.
 - 12 V into a board's VIN on a board whose regulator is rated lower.

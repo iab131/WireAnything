@@ -4,7 +4,7 @@ All lengths are millimetres, in the model's own coordinates. Paths inside projec
 
 ## A complete small example
 
-An ESP32 and a BME280 breakout on a 2 mm plate, under a lid 25 mm up. It is `examples/esp32-bme280-box` in the package (with its `wiring.csv`), and routes and passes as written.
+An ESP32 and a BME280 breakout on a 2 mm plate, under a lid 25 mm up. It is `wire_anything/examples/esp32-bme280-box` in the package (with its `wiring.csv`), and routes and passes as written.
 
 ```json
 {

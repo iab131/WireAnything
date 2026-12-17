@@ -22,7 +22,7 @@ Pads are named by breadboard hole (`13A`) or by a part's connector (`Arduino1.co
 
 1. Make the board: one flat `box` base part for the breadboard (a full-size board is about 165 × 55 × 8.5 mm), and `"mode": "breadboard"`, `"grid_mm": 1.27`.
 2. Give each pin you wire to as a pad on top of the breadboard, at a hole: holes are 2.54 mm apart. Pad height is the breadboard top + wire radius + 0.05. (Pads written by `wire-anything fritzing` sit exactly on the breadboard top, at z 0. Leave those as they are: they route as written.)
-3. Add each chip, module or part sitting on the board as a `box` over its legs, so wires go around it.
+3. Add each chip, module or part sitting on the board as a `box` over its legs, so wires go around it. Cover resistor legs too: a jumper must not lie over a leg's hole.
 4. Write `wiring.csv` from the connections ([wiring-rules.md](wiring-rules.md)), check, route.
 
 ## Library boards on a breadboard (an Uno beside it, a Nano plugged in)
@@ -33,6 +33,13 @@ Place them as `boards`, as in an enclosure. In breadboard mode the router never 
 - **A board beside the breadboard** (an Uno): the jumper plugs into the header socket from above and drops to the table there. Wires only run where some base part lies under them, so add a floor beside the breadboard, level with its top. The cut list measures from that spot, so leave a few cm more for the climb up to the socket.
 
 `wire-anything pins project.json` shows where each pad landed. A pin whose strip runs under the board (a pin row across the board's middle) still goes to the nearest edge: give that one a custom pad at a free hole of its strip.
+
+## Breadboard rules the router doesn't know
+
+- Each 5-hole strip is one connection. Two pins of one part in the same strip are shorted, so a part with one row of pins (a sensor module, a buzzer) has its row run across strips, never along one.
+- A board across the middle gap often leaves one free hole per strip. Plan which jumper takes it.
+- When several parts need power or ground, use the power rails: one jumper from the controller to the rail, then one from the rail to each part. Some full-size boards break each rail in the middle; tell the user to bridge it.
+- An extra part the user agreed to add (a resistor divider, a pull-up) sits in the strips too. Its legs need no jumpers. Give a strip a pad only if a jumper must reach it, and list where each leg goes.
 
 ## Things that differ from enclosure mode
 

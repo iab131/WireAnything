@@ -52,6 +52,12 @@ Ask the user one clear question, rather than guess, when the answer changes whic
 - a firmware pin you can't map to a board label;
 - which leg of an RGB LED or a switch is which;
 - which key sits at which matrix position;
-- two sources that disagree.
+- two sources that disagree;
+- how to tie a control pin (enable, gain, mode, address, channel select) that the firmware doesn't settle. Leaving it unconnected is a choice too.
+
+Also ask, before routing, for what changes the geometry and the model can't show:
+- **where each board and loose lead sits**, when the model has no posts or cut-outs to read it from. Ask in the model's x and y (mm from its 0,0 corner) and name which edge is which: "front" and "back" mean different things to different people;
+- **whether a board is mounted upside down**, such as a display facing out through the lid ([boards-and-pads.md](boards-and-pads.md));
+- **which wire they will use** ([wiring-rules.md](wiring-rules.md#wire-size)).
 
 Don't ask about things you can measure in the model or look up in a datasheet. Write every assumption in the `note` column and list them in your hand-back.

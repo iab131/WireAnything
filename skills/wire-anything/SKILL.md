@@ -54,7 +54,14 @@ A small project routes in seconds. A big one (50+ wires) can take a minute or mo
 
 ## When to ask the user
 
-Ask one clear question when the answer changes which pin connects where: a firmware pin you can't map to a board label, which leg of a part is which, a matrix position, or two sources that disagree. Don't ask about what you can measure in the model. Make every other choice yourself and write it in the wiring table's `note` column.
+Ask one clear question at a time, before you route, when the answer changes the result and your files can't settle it:
+- which pin connects where: a firmware pin you can't map to a board label, which leg of a part is which, a matrix position, two sources that disagree;
+- where a board or loose lead sits, when the model doesn't show it (a plain plate with no posts or cut-outs), and whether a board is mounted upside down;
+- which wire the user will use: its thickness decides whether the wires fit, so a guessed size can pass a build that won't close;
+- the current in power wires (motors, servos, LED strips, a battery);
+- how to tie a mode, gain or channel-select pin that the firmware doesn't settle.
+
+[connections.md](references/connections.md) has the details. Don't ask about what you can measure in the model. Make every other choice yourself and write it in the wiring table's `note` column.
 
 ## Hand back
 
