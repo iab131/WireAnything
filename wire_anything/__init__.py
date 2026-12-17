@@ -375,11 +375,24 @@ def coded(problems):
     return out + [{"code": "check_error", "wire": None, "wires": [], "at": None, "detail": x} for x in problems["check"]]
 
 
+def long_way(report):
+    """One NOTE line per wire that goes the long way round: over twice its straight distance and 50 mm more. The
+    router may take such a detour to avoid a crossing; it passes, but a person may prefer the crossing."""
+    out = []
+    for w in report["wires"]:
+        straight = w["length_mm"] / max(w["detour"], 1e-9)
+        if w["detour"] > 2 and w["length_mm"] - straight > 50:
+            out.append(f"NOTE {w['id']} ({pin(w, 'from')} -> {pin(w, 'to')}): {w['length_mm']:.0f} mm long for ends "
+                       f"{straight:.0f} mm apart. It goes the long way round, likely to avoid crossing a wire; to "
+                       f"shorten it, give it a point to pass or move a part.")
+    return out
+
+
 def text_report(report):
     """report.txt: every wire, ok or not, and why, for reading."""
     lines = [("PASSED" if report["passed"] else "FAILED") + f" ({report['mode']}, {len(report['wires'])} wires routed, "
              f"{len(report['problems']['unrouted'])} not)", ""]
-    lines += failures(report) + [""]
+    lines += failures(report) + long_way(report) + [""]
     if report.get("check_warnings"):                        # what `check` warns of: these don't fail the run
         lines += ["check:"] + [f"  {x}" for x in report["check_warnings"]] + [""]
     for w in report["wires"]:

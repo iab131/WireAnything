@@ -87,21 +87,37 @@ def seg_cross(a, b, c, d):
     return d1 * d2 < -1e-12 and d3 * d4 < -1e-12
 
 
+NUDGES = [(s * 1.3e-4, t * 0.7e-4) for s, t in ((1, 1), (-1, -1), (1, -1), (-1, 1))]
+
+
 def crossings(paths, ends, shared=3.0):
-    """Places where one wire crosses over another, seen from above (not counting at a pad both share)."""
+    """Places where one wire crosses over another, seen from above (not counting at a pad both share). Wires on a
+    grid often meet at a corner or run along the same line for a stretch, which a strict segment test misses: the
+    second wire is nudged a tiny step off the grid so each real crossing shows once. A wire that only touches the
+    other and turns back crosses it 0 or 2 times depending on the nudge's side, so each pair takes the fewest."""
     ids = sorted(paths)
+    segs = {w: [(a, b, min(a[0], b[0]) - 1e-3, max(a[0], b[0]) + 1e-3, min(a[1], b[1]) - 1e-3, max(a[1], b[1]) + 1e-3)
+                for a, b in zip(p, p[1:])] for w, p in paths.items()}
     out = []
     for x, w1 in enumerate(ids):
         for w2 in ids[x + 1:]:
-            p1, p2 = paths[w1], paths[w2]
-            for k in range(len(p1) - 1):
-                for m in range(len(p2) - 1):
-                    if seg_cross(p1[k], p1[k + 1], p2[m], p2[m + 1]):
-                        a, b, c, d = p1[k], p1[k + 1], p2[m], p2[m + 1]
+            near = [(s, t) for s in segs[w1] for t in segs[w2]   # segment pairs whose boxes touch: all that can cross
+                    if s[2] <= t[3] and t[2] <= s[3] and s[4] <= t[5] and t[4] <= s[5]]
+            if not near:
+                continue
+            best = None
+            for dx, dy in NUDGES:
+                found = []
+                for (a, b, *_), (c, d, *_) in near:
+                    c, d = (c[0] + dx, c[1] + dy), (d[0] + dx, d[1] + dy)
+                    if seg_cross(a, b, c, d):
                         mid = ((a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4)
                         if near_end(mid, ends[w1], shared) and near_end(mid, ends[w2], shared):
                             continue
-                        out.append((w1, w2, mid))
+                        found.append((w1, w2, mid))
+                if best is None or len(found) < len(best):
+                    best = found
+            out += best
     return out
 
 

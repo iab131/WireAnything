@@ -301,3 +301,20 @@ def test_breadboard_library_boards_route_from_the_holes_beside_them(tmp_path):
     assert loaded["pads"]["BME.1"]["at"] == [53.34, 20.32, 0.55]    # pin at x 48.26, edge at 50.8: two holes out
     report = wire_anything.run(loaded, log=lambda *a: None)
     assert report["passed"], report["problems"]
+
+
+def test_crossing_through_a_corner_or_along_a_shared_stretch_is_counted():
+    from wire_anything import check
+    flat = [(0, 0, 0), (10, 0, 0)]
+    paths = {"A": flat,
+             "B": [(4, 5, 0), (4, 0, 0), (6, 0, 0), (6, -5, 0)],    # along A for 2 mm, in above, out below: crosses
+             "C": [(8, 5, 0), (8, 0, 0), (9, 0, 0), (9, 5, 0)]}     # touches A and turns back: no crossing
+    ends = {w: (p[0], p[-1]) for w, p in paths.items()}
+    assert [c[:2] for c in check.crossings(paths, ends, shared=0.1)] == [("A", "B")]
+
+
+def test_report_notes_a_wire_that_goes_the_long_way_round():
+    w = {"id": "W1", "from": "A.1", "to": "B.1", "length_mm": 196.0, "detour": 3.5}
+    short = {**w, "id": "W2", "length_mm": 30.0, "detour": 3.0}           # far round, but only 20 mm extra
+    notes = wire_anything.long_way({"wires": [w, short]})
+    assert len(notes) == 1 and notes[0].startswith("NOTE W1") and "56 mm apart" in notes[0]
