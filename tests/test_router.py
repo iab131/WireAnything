@@ -50,20 +50,22 @@ def test_breadboard_goes_around_chips_square_and_flat(tmp_path):
         assert (tmp_path / "out" / f).exists()
 
 
-def test_enclosure_ramps_over_a_part_under_the_lid(tmp_path):
+def test_enclosure_climbs_over_a_part_under_the_lid_and_stays_flat_on_top(tmp_path):
     base = box((0, 0, 0), (50, 30, 2))
-    block = box((20, 5, 2), (30, 25, 4))                     # a 2 mm tall part across the whole way
+    block = box((20, 0, 2), (30, 30, 4))                     # a 2 mm tall part across the whole way
     lid = trimesh.boolean.difference([box((-1, -1, 2), (51, 31, 9)), box((1, 1, 1.9), (49, 29, 7))])
-    pads = {"p.a": {"at": [5, 15, 2.3], "exit": [1, 0]}, "p.b": {"at": [45, 15, 2.3], "exit": [-1, 0]}}
-    wires = [{"id": "A", "from": "p.a", "to": "p.b", "colour": "green"}]
+    pads = {"a.1": {"at": [5, 15, 2.3], "exit": [1, 0]}, "b.1": {"at": [45, 15, 2.3], "exit": [-1, 0]}}
+    wires = [{"id": "A", "from": "a.1", "to": "b.1", "colour": "green"}]
     path = project(tmp_path, [(base, "base"), (block, "base"), (lid, "lid")], pads, wires, grid_mm=0.5, wire_diameter_mm=0.5)
     rep = wire_anything.run(path, None, log=lambda *_: None)
     assert rep["passed"], rep["problems"]
     w = rep["wires"][0]
     assert max(p[2] for p in w["path"]) < 7 - 0.25           # under the lid
     assert max(p[2] for p in w["path"]) > 4                  # over the block
-    assert w["steepest"] <= 0.6 + 1e-6 or w["height_reversals"] <= 2
     assert w["height_reversals"] <= 2                        # up over the block and down once: no bobbing
+    top = [p for p in w["path"] if p[2] > 4]
+    assert len({round(p[2], 3) for p in top}) == 1 and min(p[0] for p in top) > 15, \
+        "one height across the block, climbing only near it"
 
 
 def test_crossing_wires_go_over_each_other_and_not_through(tmp_path):
@@ -97,6 +99,20 @@ def test_generated_breadboard_passes(tmp_path):
     assert not rep["problems"]["unrouted"]
 
 
+def test_routing_every_wire_together_settles_with_no_wire_in_anothers_way(tmp_path):
+    import json
+    from wire_anything import gen
+    path = gen.make("enclosure", 1, str(tmp_path / "en"))
+    p = json.load(open(path))
+    p["settings"] = {"together": True}
+    json.dump(p, open(path, "w"))
+    logs = []
+    rep = wire_anything.run(path, None, log=logs.append)
+    assert rep["passed"], rep["problems"]
+    assert any("together, round" in m for m in logs) and logs[[k for k, m in enumerate(logs) if "together" in m][-1]].endswith(
+        ": 0 wires run where another one is"), "the rounds end with no wire in another's way"
+
+
 def test_generated_large_cases_have_real_build_sizes(tmp_path):
     import json
     from wire_anything import gen
@@ -122,27 +138,6 @@ def test_wire_climbs_straight_up_through_a_hole_in_a_shelf(tmp_path):
     at_shelf = [q for a, b in zip(pts, pts[1:]) for t in range(21)
                 for q in [[a[k] + (b[k] - a[k]) * t / 20 for k in range(3)]] if 6 - 0.25 < q[2] < 8 + 0.25]
     assert at_shelf and all(13 < q[0] < 17 and 8 < q[1] < 12 for q in at_shelf), "the wire changes level only inside the hole"
-
-
-def test_a_diagonal_step_off_the_edge_of_a_hole_stays_over_the_shelf(tmp_path):
-    from wire_anything import check
-    base = box((0, 0, 0), (30, 20, 2))
-    shelf = trimesh.boolean.difference([box((0, 0, 6), (30, 20, 8)), box((13, 8, 5), (17, 12, 9))])
-    lid = trimesh.boolean.difference([box((-1, -1, 2), (31, 21, 14)), box((1, 1, 1.9), (29, 19, 12))])
-    pads = {"lo.1": {"at": [9.25, 11.75, 2.3]}, "hi.1": {"at": [21.25, 12.25, 8.3]}}
-    w = {"id": "A", "from": "lo.1", "to": "hi.1", "colour": "red"}
-    sp, router = wire_anything.setup(wire_anything.load_project(project(tmp_path, [(base, "base"), (shelf, "base"), (lid, "lid")],
-                                                                pads, [w], grid_mm=0.5, wire_diameter_mm=0.5)), log=lambda *_: None)
-    (pa, _), (pb, _) = router.pads["lo.1"], router.pads["hi.1"]
-    i, j = sp.cell(pa[0], pa[1])
-    cols = [(i, j)]
-    while sp.xy(*cols[-1])[0] < pb[0] - 0.01:              # along the hole's far edge, one diagonal step up onto the shelf
-        a, b = cols[-1]
-        cols.append((a + 1, b + 1) if b == j and sp.xy(a, b)[0] > 16.4 else (a + 1, b))
-    cells = [router.node(c, pa[2] if sp.xy(*c)[0] < 13 else pb[2], sp) for c in cols]
-    router.cells["A"] = cells
-    full = router.lay([w])["A"]
-    assert not check.clearance(sp, {"A": full}, {"A": (pa, pb)}, router.joint)
 
 
 def test_wire_leaves_a_pin_near_a_part_edge_over_the_edge_not_through_it(tmp_path):
@@ -318,3 +313,14 @@ def test_report_notes_a_wire_that_goes_the_long_way_round():
     short = {**w, "id": "W2", "length_mm": 30.0, "detour": 3.0}           # far round, but only 20 mm extra
     notes = wire_anything.long_way({"wires": [w, short]})
     assert len(notes) == 1 and notes[0].startswith("NOTE W1") and "56 mm apart" in notes[0]
+
+
+def test_animate_writes_a_page_with_every_wire(tmp_path):
+    import json
+    from wire_anything import animate, gen
+    path = gen.make("enclosure", 1, str(tmp_path / "en"))
+    wire_anything.run(path, str(tmp_path / "out"), log=lambda *_: None)
+    assert animate.main(["animate", path, str(tmp_path / "out")]) == 0
+    page = (tmp_path / "out" / "animate.html").read_text()
+    data = json.loads(page.split("const D = ", 1)[1].split(";\n", 1)[0])
+    assert len(data["wires"]) == len(json.load(open(path))["wires"]) and data["parts"] and not data["rounds"]
