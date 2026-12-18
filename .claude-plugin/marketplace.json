@@ -1,0 +1,14 @@
+{
+  "name": "wire-anything",
+  "description": "Wire Anything: automatic wire routing for 3D-printed enclosures and breadboards",
+  "owner": {
+    "name": "iab131"
+  },
+  "plugins": [
+    {
+      "name": "wire-anything",
+      "source": "./",
+      "description": "Route every wire of a hobby electronics build inside a 3D-printed enclosure or on a breadboard"
+    }
+  ]
+}

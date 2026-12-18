@@ -1,6 +1,6 @@
 """The compiled search (core/) must find exactly the paths the Python search finds. Every path() call in these runs
 does both and compares them. Skipped when the core is not built. Run: pytest -q tests/test_core.py
-The generated kinds include levelled ones (stacked, divider, harness). Also the git-ignored real models: WIREROUTE_REAL=test pytest -q tests/test_core.py (slow: Python speed)."""
+The generated kinds include levelled ones (stacked, divider, harness). Also the git-ignored real models: WIRE_ANYTHING_REAL=test pytest -q tests/test_core.py (slow: Python speed)."""
 import glob
 import inspect
 import os
@@ -57,7 +57,7 @@ def test_same_paths_on_generated(kind, seed, both, tmp_path):
     assert both
 
 
-REAL = sorted(glob.glob(os.path.join(os.environ.get("WIREROUTE_REAL", "-"), "*", "project.json")))
+REAL = sorted(glob.glob(os.path.join(os.environ.get("WIRE_ANYTHING_REAL", "-"), "*", "project.json")))
 
 
 @pytest.mark.parametrize("project", REAL, ids=lambda p: os.path.basename(os.path.dirname(p)))
