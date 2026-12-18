@@ -15,9 +15,9 @@ def test_straighten_removes_a_zigzag():
     pads = {"a.1": {"at": [5, 10, 2.3]}, "b.1": {"at": [35, 10, 2.3]}}
     r = Router(sp, pads, [{"id": "W", "from": "a.1", "to": "b.1"}])
     w = r.wires[0]
-    _, _, sa, sb, _, _ = r.rules(w)
+    _, sa, sb, _, _ = r.rules(w)
     zig = [sa]                                             # east, with a one-spot jog up and back down every 8 spots
-    while zig[-1][1] < sb[1]:                               # spots are (level, i, j)
+    while zig[-1][1] < sb[1]:                               # spots are (layer, i, j)
         _, i, j = zig[-1]
         zig.append((0, i + 1, j + (1 if (i // 8) % 2 == 0 and i % 8 == 3 else -1 if (i // 8) % 2 == 0 and i % 8 == 5 else 0)))
     zig[-1] = sb

@@ -125,11 +125,15 @@ Override the router's costs for a mode. Most projects never need this.
 | `turn45` | 5 | never | extra cost of a 45° bend, in mm of wire |
 | `turn90` | 8 | 10 | extra cost of a 90° bend |
 | `over_part` | 1.6 | never | cost factor for running over a part (`null`: never) |
-| `cross` | 15 | 60 | cost of crossing another wire |
-| `along` | 3 | 12 | cost per spot of lying on top of another wire |
+| `cross` | 5 | 60 | cost of passing over or under another wire, on top of the climb |
+| `zbend` | 4 | 12 | extra cost of turning to go up or down (heights are layers one wire thick) |
+| `climb_cost` | 3 | 10 | cost per mm of going up or down |
+| `high` | 0.02 | 0.05 | cost factor per mm a wire runs above the base, so it lies low |
 | `hug` | 0.85 | 0.7 | cost factor right beside another wire (below 1 makes ribbons) |
 | `bundle` | 0.5 | 0.5 | cost factor right beside a wire that starts and ends near this one (makes bundles) |
-| `climb` | 0.6 | 1.0 | how steeply a wire may climb onto a part |
+| `weight` | 3 | 3 | above 1 the search is faster and may take a path up to that many times the cheapest |
+| `together` | false | false | `true`: route every wire at once and let them settle who gets which room: neater bundles, much slower |
+| `rounds` | 40 | 40 | with `together`: the most rounds before the wires still in another's way are routed around it |
 | `passes` | 3 | 3 | rounds of ripping up and routing again |
 
 Cut lengths include slack at each end: 10 mm per end in enclosure mode, none on a breadboard. They are rounded up to 5 mm (enclosure) or 2.54 mm (breadboard). Example: a 43.1 mm route plus 2 × 10 mm is 63.1 mm, which rounds up to 65 mm.

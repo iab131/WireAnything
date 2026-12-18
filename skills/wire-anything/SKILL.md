@@ -50,7 +50,8 @@ Run it from any folder. Give full paths. Paths inside project.json are relative 
 6. **Check:** `wire-anything check project.json` finds unknown pins, metre-sized models, floating pads and misplaced lids, all at once, without routing. Fix every ERROR.
 7. **Route:** `wire-anything project.json out`. Read `out/report.txt` ([report.md](references/report.md)). Fix the input and run again until the first line says PASSED. Stop after a few tries if it doesn't, and tell the user what blocks it.
 
-A small project routes in seconds. A big one (50+ wires) can take a minute or more.
+A small project routes in seconds. A big one (50+ wires) can take a minute or more, and many minutes routed all
+together.
 
 ## When to ask the user
 
@@ -59,7 +60,10 @@ Ask one clear question at a time, before you route, when the answer changes the 
 - where a board or loose lead sits, when the model doesn't show it (a plain plate with no posts or cut-outs), and whether a board is mounted upside down;
 - which wire the user will use: its thickness decides whether the wires fit, so a guessed size can pass a build that won't close;
 - the current in power wires (motors, servos, LED strips, a battery);
-- how to tie a mode, gain or channel-select pin that the firmware doesn't settle.
+- how to tie a mode, gain or channel-select pin that the firmware doesn't settle;
+- which way to route (enclosures), if they haven't said: **one at a time** (the default: fast, and wires keep a little
+  space between them) or **all together** (`"settings": {"together": true}`: the wires settle their room together and
+  huddle into neater bundles, but it is much slower: many minutes for 50+ wires). Both pass the same checks.
 
 [connections.md](references/connections.md) has the details. Don't ask about what you can measure in the model. Make every other choice yourself and write it in the wiring table's `note` column.
 
@@ -76,7 +80,9 @@ Tell the user, in plain words:
   - `wires.glb` and `wires.stl`: the wires in 3D, in the model's coordinates;
   - with `--formats grooves`: `base_grooved.stl`, the base with a channel under each wire, ready to print;
   - with `--formats step,dxf`: CAD files of the wires (`step` needs the `cad` extra);
-  - `wiring.wireviz.yml`: for a harness diagram with WireViz.
+  - `wiring.wireviz.yml`: for a harness diagram with WireViz;
+  - after `wire-anything animate project.json out`: `animate.html`, every wire growing in 3D (and, when routed all
+    together, the rounds in which they settled), for a look or a video. It loads three.js from the web.
 
 ## With the MCP tools
 

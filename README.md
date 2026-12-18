@@ -31,18 +31,19 @@ wire-anything inspect FILE|project.json   units, bodies, flat levels, whether th
 wire-anything split FILE OUT_DIR          one STL per body of an assembly
 wire-anything probe project.json X Y      what lies along a vertical line, and the height for a pin there
 wire-anything fritzing SKETCH.fzz OUT     a breadboard project from a Fritzing sketch (--list: its connections)
+wire-anything animate project.json [OUT]  after routing: animate.html, every wire growing in 3D
 wire-anything mcp                         the same as MCP tools, over stdio
 ```
 
 ## How it routes
 
-It runs an A* search on a grid of height maps, one wire at a time, then rips up and reroutes every wire a few times. The cost counts length, bends, climbing onto parts, crossings and wires lying on each other, and gives a small discount for running beside another wire. It doesn't use a trained model.
+It runs an A* search in 3D: across a grid, and up or down along the base's normal in layers one wire thick. A wire keeps one height and goes straight up or down only where that pays: to reach a pin at another height, or to pass over a part or another wire. The cost counts length, bends, height changes, running high and crossings, and gives a small discount for running beside another wire. By default it routes one wire at a time, then rips up and reroutes every wire a few times. With `"settings": {"together": true}` it routes every wire at once and lets them negotiate for room over several rounds (negotiated congestion, as chip routers do): neater bundles, much slower. It doesn't use a trained model.
 
 ## Working on it
 
 - **Tests:** `.venv/bin/python -m pytest -q` (about 10 minutes; most of that is routing).
 - **Judge a routing change** on many cases: `python -m wire_anything.bench`. Tune on the `tune` split, then confirm on `test`.
-- **The optional compiled core** (`core/`, Rust) makes the search about 15 times faster: `cd core && maturin build --release`, then install the wheel. Everything works without it.
+- **The optional compiled core** (`core/`, Rust) makes the search many times faster: `cd core && maturin build --release`, then install the wheel. Everything works without it, but a big project in plain Python can take many minutes. The core and `search()` in route.py are the same search step for step; `tests/test_core.py` checks they find the same paths.
 
 ## Licence
 

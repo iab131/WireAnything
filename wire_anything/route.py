@@ -1,16 +1,19 @@
-"""Find a path for every wire, then a height for every point of it.
+"""Find a path for every wire in 3D: across the base and up or down along its normal, in layers.
 
-Paths: A* on the grid, one wire at a time, moving only in the mode's directions (8 for an enclosure, 4 for a
-breadboard). Every bend, every climb onto a part and every spot already taken by another wire costs extra, and lying
-right beside a wire costs a little less (beside a mate, a wire that starts and ends near this one, less again), so
-wires form flat ribbons and bundles with few bends and few crossings. After the first pass each wire is ripped up and
-routed again with all the others in place (rip-up and reroute), so early wires also avoid the later ones.
+Layers: heights along the base's normal (+z in the turned frame, see model.py) are cut into layers one wire
+thickness apart, layer 0 lying on the base. A grid spot is (layer, i, j); it is open where that height is free space
+(not inside a part, under the lid), and taken where another wire already lies. Wires on two neighbouring layers
+never touch, so a wire passes another by going a layer up or down, or around it.
 
-Heights: a wire lies on the floor; where it crosses wires already laid it goes over them; it never climbs or drops
-faster than `climb`, and between two bumps close together it stays up instead of bobbing.
+Paths: A* over the spots, one wire at a time. Across, a wire moves only in the mode's directions (8 for an
+enclosure, 4 for a breadboard); up or down, it runs straight along the normal. Every bend costs extra, turning to go
+up or down costs a bend, and every mm of height costs `climb_cost`, so a wire keeps one height and changes it only
+where that saves more than it costs: to reach a pin at another height, or to pass over a part or another wire.
+Lying right beside a wire costs a little less (beside a mate, a wire that starts and ends near this one, less
+again), so wires form flat ribbons and bundles. After the first pass each wire is ripped up and routed again with
+all the others in place (rip-up and reroute), so early wires also avoid the later ones.
 
-Levels: a grid spot is (level, i, j) (see model.py). A step goes to the next column's level whose heights overlap the
-current one, so a wire passes under a board on standoffs and climbs past its edge, or through a hole in a shelf.
+Heights come straight from the layers: a wire's height is its layer's height, so it is flat wherever its layer is.
 """
 import heapq
 import math
@@ -18,22 +21,40 @@ import math
 import numpy as np
 
 try:
-    import wire_anything_core as CORE                       # the search compiled (core/, Rust); same paths, much faster
+    import wire_anything_core as CORE                       # search() compiled (core/, Rust); same paths, much faster
+    if getattr(CORE, "VERSION", 1) < 3:
+        CORE = None                                         # an old build, from before layers: rebuild core/
 except ImportError:
     CORE = None                                         # not built: the pure-Python search below
 
+# flags per spot (layer, i, j), worked out for one wire by Router.rules
+FREE = 1    # the wire may be here
+OWN = 2     # by its own pad
+OVER = 4    # over a part
+NEAR = 8    # right beside another wire, on the same layer (a ribbon)
+PULL = 16   # right beside a mate (a bundle)
+CROSS = 32  # over or under another wire (it lies in this column, on another layer)
+
 DIRS8 = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
 MODES = {
-    # turn45/turn90: extra cost of a bend, in mm of wire; two 45s cost more than one 90, so no zigzags. over_part:
-    # cost factor over a part (None: never). climb_cost: per mm of height climbed. cross: per wire crossed, once.
-    # along: per spot run on top of another wire (a pile). hug: cost factor right beside a wire (ribbons). bundle:
-    # cost factor right beside a mate, a wire that starts and ends near this one (see mates), so the two run together.
-    "enclosure": dict(dirs=8, turn45=5.0, turn90=8.0, over_part=1.6, climb_cost=2.0, cross=15.0, along=3.0,
-                      hug=0.85, bundle=0.5, climb=0.6, bridge=10, smooth=2, passes=3, stub=1.0, slack=10.0, round_to=5.0),
+    # turn45/turn90: extra cost of a bend across, in mm of wire; two 45s cost more than one 90, so no zigzags.
+    # zbend: extra cost of turning to go up or down, or back to across. climb_cost: per mm of height, up or down.
+    # over_part: cost factor over a part (None: never). cross: cost of passing over or under another wire, once
+    # (charged per mm in its column, spread over one wire width). hug: cost factor right beside a wire (ribbons). bundle: cost factor right beside a mate,
+    # a wire that starts and ends near this one (see mates), so the two run together. high: cost factor per mm a
+    # wire runs above the base, so it lies low and climbs only where it must. weight: above 1 the search is faster
+    # and may return a path up to that many times the cheapest. together: route every wire at once and let them
+    # negotiate for room (see negotiate) instead of one after another; rounds, share, share_grow, history: its
+    # settings.
+    "enclosure": dict(dirs=8, turn45=5.0, turn90=8.0, zbend=4.0, climb_cost=3.0, high=0.02, weight=3.0, over_part=1.6, cross=5.0, together=False, rounds=40, share=0.5,
+                      share_grow=1.4, history=1.0,
+                      hug=0.85, bundle=0.5, passes=3, stub=1.0, slack=10.0, round_to=5.0),
     # breadboard: square bends only, flat on the board, around chips, never over them; neat beats short
-    "breadboard": dict(dirs=4, turn45=None, turn90=10.0, over_part=None, climb_cost=0.0, cross=60.0, along=12.0,
-                       hug=0.7, bundle=0.5, climb=1.0, bridge=10, smooth=0, passes=3, stub=0.0, slack=0.0, round_to=2.54),
+    "breadboard": dict(dirs=4, turn45=None, turn90=10.0, zbend=12.0, climb_cost=10.0, high=0.05, weight=3.0, over_part=None, cross=60.0, together=False, rounds=40, share=0.5,
+                       share_grow=1.4, history=1.0,
+                       hug=0.7, bundle=0.5, passes=3, stub=0.0, slack=0.0, round_to=2.54),
 }
+MAX_LAYERS = 400
 
 
 class NoRoute(Exception):
@@ -91,29 +112,34 @@ class Router:
         self.radius = {w["id"]: float(w.get("diameter_mm", 2 * sp.r)) / 2 for w in wires}   # each wire's own size
         rmax = max(self.radius.values(), default=sp.r)
         self.joint = 0.6 + 2 * rmax + self.o["stub"]        # mm round its own pad where a wire may squeeze in
+        self.dz = 2 * rmax + 0.1                            # mm between layers: wires a layer apart never touch
+        # layer 0 lies on the base; the top layer clears every part, the lid's highest point and every pad
+        tops = [float(np.max(sp.floor[sp.inside]))] if sp.inside.any() else [ground]
+        tops += [at[2] for at, _ in self.pads.values()]
+        if np.isfinite(sp.ceil[sp.inside]).any():
+            tops.append(float(np.max(sp.ceil[sp.inside & np.isfinite(sp.ceil)])))
+        self.K = min(MAX_LAYERS, int(math.ceil((max(tops) - ground) / self.dz)) + 4)
         keep = 2 * sp.r + 0.2                               # no wire runs over a joint that isn't its own
-        self.keepout = {}
+        self.keepout = {}                                   # column -> pads (x, y, z) whose joint covers it
         m = int(math.ceil(keep / sp.step))
         for at, _ in self.pads.values():
             i, j = sp.cell(at[0], at[1])
             for ci in range(i - m, i + m + 1):
                 for cj in range(j - m, j + m + 1):
                     if math.dist(sp.xy(ci, cj), at[:2]) <= keep:
-                        self.keepout.setdefault((ci, cj), set()).add((round(at[0], 2), round(at[1], 2)))
+                        self.keepout.setdefault((ci, cj), set()).add((round(at[0], 2), round(at[1], 2), round(at[2], 2)))
         for w in wires:
             for end in (w["from"], w["to"]):
                 if end not in self.pads:
                     raise ValueError(f"wire {w['id']}: no pad named {end!r}")
         self.wires = wires
         self.mates = mates({w["id"]: (self.pads[w["from"]][0], self.pads[w["to"]][0]) for w in wires})
-        self.cells = {}                                     # wire id -> its path, as grid spots
+        self.cells = {}                                     # wire id -> its path, as grid spots (layer, i, j)
         self.cover = {}                                     # wire id -> spots it takes, and spots beside it
-        L = sp.floor.shape[0]
-        self.used = np.zeros((L, sp.nx, sp.ny), int)        # wires taking each spot
-        self.stack = np.zeros((L, sp.nx, sp.ny))            # ...and their thickness added up, in mm
-        self.axis = np.zeros((L, sp.nx, sp.ny, len(self.dirs) // 2), int)   # ...and which way they run there
-        self.near = np.zeros((L, sp.nx, sp.ny), int)        # wires lying one lane over
-        self.vertical = {}                                  # column -> wires climbing through it (a hole, an edge)
+        K = self.K
+        self.used = np.zeros((K, sp.nx, sp.ny), np.int16)  # wires taking each spot
+        self.near = np.zeros((K, sp.nx, sp.ny), np.int16)  # wires lying one lane over, on the same layer
+        self.grids = {}                                     # wire radius -> (open, over a part, layer 0 height)
         self.boxes = []                                     # the columns under each keep-out box, on the grid
         for k in keepouts or ():
             lo, hi = k["box"]
@@ -122,50 +148,42 @@ class Router:
                                   sp.cell(max(c[0] for c in corners), max(c[1] for c in corners)))
             self.boxes.append({(i, j) for i in range(max(i0, 0), min(i1, sp.nx - 1) + 1)
                                for j in range(max(j0, 0), min(j1, sp.ny - 1) + 1)})
-        self.avoid = {}                                     # wire id -> spots where it got stuck under the lid
-        self.stuck = {}
+        self.avoid = {}                                     # wire id -> spots where a check found it clashing
+        self.share = None                                   # while negotiating: extra cost per mm at each spot, and
+                                                            # other wires' spots are not closed but cost that
+        self.zero = np.zeros((K, sp.nx, sp.ny), np.float32)
+        self.rounds = []                                    # while negotiating: every wire's spots after each round
 
     def view(self, wid):
         """The space as this wire sees it (its own floor, ceiling and open spots, from its size)."""
         return self.sp.at(self.radius.get(wid, self.sp.r))
 
+    def grid(self, wid):
+        """The layers as wire wid sees them: (open [layer, i, j]: its centre fits at that layer's height there;
+        over [layer, i, j]: open, and over a part; z0: the height of its layer 0, lying on the base)."""
+        r = round(self.radius.get(wid, self.sp.r), 4)
+        if r not in self.grids:
+            sp = self.view(wid)
+            # shortcut: the ground is rounded to 0.1 mm, so layer 0 sits up to 0.06 mm above it rather than in it
+            z0 = self.ground + (r - self.sp.r) + 0.06
+            z = (z0 + self.dz * np.arange(self.K))[:, None, None]
+            opn = np.zeros((self.K, sp.nx, sp.ny), bool)
+            ovr = np.zeros_like(opn)
+            for m in range(sp.floor.shape[0]):
+                hold = sp.inside[m] & (sp.floor[m] - 0.02 <= z) & (z <= sp.ceil[m] + 0.02)
+                opn |= hold
+                ovr |= hold & (sp.floor[m] > z0 + 0.3)
+            self.grids[r] = (opn, ovr, z0)
+        return self.grids[r]
+
+    def layer(self, z, z0):
+        """The layer nearest height z."""
+        return min(self.K - 1, max(0, int(round((z - z0) / self.dz))))
+
     def snap(self, dx, dy):
         """The nearest allowed direction to (dx, dy), as an index into self.dirs."""
         a = math.degrees(math.atan2(dy, dx))
         return round(a / (360 / len(self.dirs))) % len(self.dirs)
-
-    def node(self, ij, z, sp):
-        """The spot (level, i, j) at column ij holding height z (the nearest level if none holds it; 0 if none)."""
-        i, j = ij
-        if not (0 <= i < sp.nx and 0 <= j < sp.ny):
-            return (0, i, j)
-        best, gap = 0, math.inf
-        for k in range(sp.floor.shape[0]):
-            if sp.inside[k, i, j]:
-                d = max(sp.floor[k, i, j] - z, z - sp.ceil[k, i, j], 0.0)
-                if d < gap:
-                    best, gap = k, d
-        return (best, i, j)
-
-    def onward(self, u, col, sp):
-        """The levels of column col a wire at spot u can step to: those whose heights overlap u's (all of them, if
-        u itself isn't open: a wire squeezed at its pad)."""
-        L = sp.floor.shape[0]
-        i, j = col
-        if L == 1 or not (0 <= i < sp.nx and 0 <= j < sp.ny):
-            return [(0, i, j)]
-        if not sp.inside[u]:
-            out = [(m, i, j) for m in range(L) if sp.inside[m, i, j]]
-            return out or [(u[0], i, j)]
-        lo, hi = sp.floor[u], sp.ceil[u]
-        out = [(m, i, j) for m in range(L) if sp.inside[m, i, j]
-               and max(lo, sp.floor[m, i, j]) <= min(hi, sp.ceil[m, i, j]) + 1e-6]
-        return out or ([] if sp.inside[:, i, j].any() else [(u[0], i, j)])   # a column closed at every height (only by
-                                                                               # its own pad); never past a part between
-
-    def passable(self, ok, u, col, sp):
-        """Whether a diagonal step's corner column is clear at u's heights."""
-        return any(ok(v) for v in self.onward(u, col, sp))
 
     # ---- paths ----
     def end_cell(self, at, e):
@@ -177,42 +195,75 @@ class Router:
         return sp.cell(at[0] + dx / n * self.o["stub"], at[1] + dy / n * self.o["stub"])
 
     def rules(self, w, free_exits=False):
-        """Where wire w may go: (ok(spot), at_own(spot), start spot, goal spot, exit at start, exit at goal).
-        Near its own pads (and stub ends) a wire may squeeze in; elsewhere a spot must be open, have room, not be
-        another wire's pad, and not be over a part where the mode forbids it."""
+        """Where wire w may go and what each spot costs, as flags per spot [layer, i, j] (FREE, OWN, OVER, NEAR,
+        PULL, CROSS; see the names at the top), and (start spot, goal spot, exit at start, exit at goal).
+        Near its own pads (and stub ends), from a joint's reach below the pad's height up, and out of the parts (but
+        out of a pin sunk in a part, within a joint's reach), a wire may squeeze in; elsewhere a spot is free if it is open, free of other wires, not by
+        another wire's pad, not where a check found it clashing, not in a keep-out area, and not over a part where
+        the mode forbids it."""
         sp, o = self.view(w["id"]), self.o
+        opn, ovr, z0 = self.grid(w["id"])
+        K, nx, ny = self.K, sp.nx, sp.ny
         (pa, ea), (pb, eb) = self.pads[w["from"]], self.pads[w["to"]]
         if free_exits or w["from"].split(".")[0] == w["to"].split(".")[0]:
             ea = eb = None                                  # a jumper across one part: any way out
         ca, cb = self.end_cell(pa, ea), self.end_cell(pb, eb)
-        sa, sb = self.node(ca, pa[2], sp), self.node(cb, pb[2], sp)
+        ka, kb = self.layer(pa[2], z0), self.layer(pb[2], z0)
+        sa, sb = (ka, *ca), (kb, *cb)
         via = [n for n in (w["from"], w["to"]) if "#via" in n]   # a point to pass: no squeezing there, only its spot
-        own = [c for n, cs in ((w["from"], (sp.cell(*pa[:2]), ca)), (w["to"], (sp.cell(*pb[:2]), cb))) if n not in via for c in cs]
-        gap = sp.ceil - sp.floor + 1e-6                     # how much of other wires' thickness may lie here
         zone = (self.joint - o["stub"]) / sp.step
-        mine = {(round(pa[0], 2), round(pa[1], 2)), (round(pb[0], 2), round(pb[1], 2))}
-        avoid = self.avoid.get(w["id"], set())
-        m = int(zone) + 1                                   # worked out once per wire, then looked up
-        near_own = {(q[0] + di, q[1] + dj) for q in own for di in range(-m, m + 1) for dj in range(-m, m + 1)
-                    if math.dist((q[0] + di, q[1] + dj), q) <= zone} | {c for n, c in ((w["from"], ca), (w["to"], cb)) if n in via}
-        blocked = self.blocked_for(w)
-        foreign = {c for c, at in self.keepout.items() if at - mine}
+        mk = int(math.ceil(self.joint / self.dz))           # layers a joint reaches up and down
+        m = int(zone) + 1
+        near_own = {sa, sb}
+        for name, k0, cols, at in ((w["from"], ka, (sp.cell(*pa[:2]), ca), pa), (w["to"], kb, (sp.cell(*pb[:2]), cb), pb)):
+            if name in via:
+                continue
+            sunk = sp.solid_at(*cols[0], at[2])             # a pin inside its part: the wire comes out through it
+            for q in cols:
+                for di in range(-m, m + 1):
+                    for dj in range(-m, m + 1):
+                        if math.hypot(di, dj) <= zone:
+                            c = (q[0] + di, q[1] + dj)
+                            # squeezing past an edge is fine, and up out of a pocket to where there is room;
+                            # through a part only out of a pin sunk in it, at the pin or its stub end
+                            near_own.update((k, *c) for k in range(max(0, k0 - mk), K)
+                                            if not sp.solid_at(*c, z0 + k * self.dz)
+                                            or (sunk and c in cols and k <= k0 + mk))
+        mine = {(round(p[0], 2), round(p[1], 2)) for p in (pa, pb)}
+        foreign = set()                                     # spots by another wire's pad, around its height
+        for c, ats in self.keepout.items():
+            for at in ats:
+                if at[:2] not in mine:
+                    k0 = self.layer(at[2], z0)
+                    foreign.update((k, *c) for k in range(max(0, k0 - mk), min(K, k0 + mk + 1)))
 
-        def at_own(v):
-            return v[-2:] in near_own
+        def mask(spots):
+            out = np.zeros((K, nx, ny), bool)
+            a = np.array([v for v in spots if 0 <= v[0] < K and 0 <= v[1] < nx and 0 <= v[2] < ny], int).reshape(-1, 3)
+            out[tuple(a.T)] = True
+            return out
+        own = mask(near_own)
+        taken = self.used > 0
+        bad = (taken if self.share is None else np.zeros_like(taken)) | mask(foreign) | mask(self.avoid.get(w["id"], ()))
+        blocked = self.blocked_for(w)
+        if blocked:
+            cols = np.zeros((nx, ny), bool)
+            ij = np.array(sorted(blocked), int).reshape(-1, 2)
+            cols[ij[:, 0], ij[:, 1]] = True
+            bad |= cols[None]
+        if o["over_part"] is None:
+            bad |= ovr
+        flags = ((own | (opn & ~bad)) * FREE + own * OWN + (ovr & ~own) * OVER + (self.near > 0) * NEAR
+                 + (mask(self.pull(w)) & ~taken) * PULL + (taken.any(0) & ~own) * CROSS).astype(np.uint8)
+        return flags, sa, sb, ea, eb
+
+    def passable(self, flags):
+        """ok(spot): whether a wire may be at that spot, from its flags."""
+        K, nx, ny = flags.shape
 
         def ok(v):
-            k, i, j = v
-            if not (0 <= i < sp.nx and 0 <= j < sp.ny):
-                return False
-            if (i, j) in near_own:
-                return True
-            if not sp.inside[v] or self.stack[v] > gap[v] or (i, j) in avoid or (i, j) in foreign or (i, j) in self.vertical \
-                    or (i, j) in blocked:
-                return False
-            return o["over_part"] is not None or not self.over[v]
-        ok.spots = near_own, avoid | foreign | set(self.vertical) | blocked, gap   # the same rules, for the compiled search
-        return ok, at_own, sa, sb, ea, eb
+            return 0 <= v[0] < K and 0 <= v[1] < nx and 0 <= v[2] < ny and bool(flags[v] & FREE)
+        return ok
 
     def blocked_for(self, w):
         """The keep-out columns wire w must stay out of: every box except one that holds one of its own ends."""
@@ -220,111 +271,21 @@ class Router:
         return set().union(*(b for b in self.boxes if not b & ends))
 
     def path(self, w, free_exits=False):
-        """The cheapest path for wire w, as grid spots, given every other wire already placed."""
+        """The cheapest path for wire w, as spots (layer, i, j), given every other wire already placed."""
         sp, o = self.view(w["id"]), self.o
-        width = 2 * (sp.r + self.sp.r)                      # about how far a crossing runs over another wire
-        ok, at_own, sa, sb, ea, eb = self.rules(w, free_exits)
-        pull = self.pull(w)
-        bundle = o["bundle"] if pull else 1.0
-        if CORE is not None and all(0 <= c[1] < sp.nx and 0 <= c[2] < sp.ny for c in (sa, sb)):
-            def mask(cells):
-                m = np.zeros((sp.nx, sp.ny), bool)
-                ij = np.array([c for c in cells if 0 <= c[0] < sp.nx and 0 <= c[1] < sp.ny], int).reshape(-1, 2)
-                m[ij[:, 0], ij[:, 1]] = True
-                return m
-            near_own, blocked, gap = ok.spots
-            res = CORE.path(sp.inside, self.over, self.used, self.stack, gap, self.near, self.axis, sp.floor, sp.ceil,
-                            mask(near_own), mask(blocked), self.spots(pull), sa, sb, -1 if ea is None else ea,
-                            -1 if eb is None else eb,
-                            self.dirs, [math.hypot(*d) * sp.step for d in self.dirs], list(self.turn_cost.items()),
-                            sp.step, width, o["over_part"], o["hug"], bundle, o["along"], o["cross"], o["climb_cost"])
-            if res is None:
-                raise NoRoute(f"wire {w['id']}: no way from {w['from']} to {w['to']}")
-            return res
-
-        cheapest = min(o["hug"], bundle, 1.0)
-
-        def h(v):
-            di, dj = abs(v[1] - sb[1]), abs(v[2] - sb[2])
-            d = di + dj if len(self.dirs) == 4 else max(di, dj) + (math.sqrt(2) - 1) * min(di, dj)
-            return d * sp.step * cheapest
-
-        nd = len(self.dirs)
-        goal = (-1, -1, -1)
-        q, dist, prev = [], {}, {}
-        for d in ([ea] if ea is not None else range(nd)):
-            dist[(sa, d)] = 0.0
-            heapq.heappush(q, (h(sa), 0.0, sa, d))
-        found = False
-        while q:
-            _, g, u, d = heapq.heappop(q)
-            if u == goal:
-                found = True
-                break
-            if g > dist.get((u, d), math.inf):
-                continue
-            if u == sb:                                     # arrive pointing back at the pad: bend there if needed
-                want = (eb + nd // 2) % nd if eb is not None else d
-                t = min((d - want) % nd, (want - d) % nd)
-                if t in self.turn_cost:
-                    fin = g + self.turn_cost[t]
-                    if fin < dist.get((goal, 0), math.inf):
-                        dist[(goal, 0)] = fin
-                        prev[(goal, 0)] = (u, d)
-                        heapq.heappush(q, (fin, fin, goal, 0))
-            for t, tc in self.turn_cost.items():
-                nd_ = (d + t) % nd
-                di, dj = self.dirs[nd_]
-                for v in self.onward(u, (u[1] + di, u[2] + dj), sp):
-                    if not ok(v):
-                        continue
-                    if di and dj and not (self.passable(ok, u, (u[1] + di, u[2]), sp) and
-                                          self.passable(ok, u, (u[1], u[2] + dj), sp)):
-                        continue                            # no cutting a corner past something
-                    self.relax(o, sp, u, d, v, nd_, di, dj, tc, g, at_own, width, dist, prev, q, h, pull, bundle)
-        if not found:
+        flags, sa, sb, ea, eb = self.rules(w, free_exits)
+        args = (sa, sb, -1 if ea is None else ea, -1 if eb is None else eb, self.dirs,
+                [math.hypot(*d) * sp.step for d in self.dirs], list(self.turn_cost.items()), sp.step,
+                o["over_part"] or 1.0, o["hug"], o["bundle"], o["cross"] / (2 * (sp.r + self.sp.r)), o["high"] * self.dz,
+                o["climb_cost"] * self.dz, o["zbend"], o["weight"], self.dz)
+        res = (CORE.path if CORE else search)(flags, self.zero if self.share is None else self.share, *args)
+        if res is None:
             raise NoRoute(f"wire {w['id']}: no way from {w['from']} to {w['to']}")
-        out, s = [], prev[(goal, 0)]
-        while s in prev:
-            out.append(s[0])
-            s = prev[s]
-        out.append(s[0])
-        return out[::-1], dist[(goal, 0)]
+        return res
 
     def pull(self, w):
         """The spots right beside wire w's mates laid already (see mates): there a step costs `bundle`, not `hug`."""
         return set().union(*(self.cover[m][1] for m in self.mates.get(w["id"], ()) if m in self.cover))
-
-    def spots(self, cells):
-        """A [level, i, j] mask of the grid spots in cells."""
-        m = np.zeros(self.used.shape, bool)
-        if cells:
-            m[tuple(np.array(list(cells), int).T)] = True
-        return m
-
-    def relax(self, o, sp, u, d, v, nd_, di, dj, tc, g, at_own, width, dist, prev, q, h, pull, bundle):
-        """One step of the search: the cost of going from u (heading d) to v (heading nd_)."""
-        nd = len(self.dirs)
-        step = math.hypot(di, dj) * sp.step
-        mult = 1.0
-        if self.over[v] and not at_own(v):
-            mult *= o["over_part"] or 1.0
-        if self.used[v] and not at_own(v):
-            along = self.axis[v][nd_ % (nd // 2)]
-            # a crossing takes about 4r/step spots: charge it once across them
-            extra = o["along"] * along + o["cross"] * (self.used[v] - along) * step / width
-        else:
-            extra = 0.0
-            if v in pull:
-                mult *= bundle
-            elif self.near[v]:
-                mult *= o["hug"]
-        climb = abs(sp.floor[v] - sp.floor[u]) if np.isfinite(sp.floor[v]) and np.isfinite(sp.floor[u]) else 0.0
-        ng = g + step * mult + extra + tc + o["climb_cost"] * climb
-        if ng < dist.get((v, nd_), math.inf):
-            dist[(v, nd_)] = ng
-            prev[(v, nd_)] = (u, d)
-            heapq.heappush(q, (ng + h(v), ng, v, nd_))
 
     def best(self, w, free_exits=False):
         """A wire's path: the cheapest one, then cleaned up (straighten). A locked wire keeps its own path; a wire
@@ -366,60 +327,54 @@ class Router:
         return pts
 
     def traced(self, w):
-        """A locked wire's own path as grid spots, on the level of its height in each column: the others go round."""
-        sp, cells = self.view(w["id"]), []
+        """A locked wire's own path as spots, on the layer of its height at each point, stepping one layer at a time
+        so it is taken at every height it passes: the others go round or over it."""
+        sp, cells = self.sp, []
+        z0 = self.grid(w["id"])[2]
         pts = self.kept(w)
         for a, b in zip(pts, pts[1:]):
-            n = max(1, int(math.dist(a[:2], b[:2]) / (sp.step / 2)))
+            n = max(1, int(math.dist(a, b) / (sp.step / 2)))
             for t in range(n + 1):
                 x, y, z = (a[q] + (b[q] - a[q]) * t / n for q in range(3))
-                c = self.node(sp.cell(x, y), z, sp)
+                c = (self.layer(z, z0), *sp.cell(x, y))
+                while cells and cells[-1][0] != c[0]:       # up or down one layer at a time, in the column it was in
+                    p = cells[-1]
+                    cells.append((p[0] + (1 if c[0] > p[0] else -1), p[1], p[2]))
                 if not cells or c != cells[-1]:
                     cells.append(c)
         return cells
 
     def straighten(self, w, cells, free_exits=False):
-        """Clean up a path: wherever the stretch between two of its corners can be one straight run, or one bend,
-        in the mode's directions, take it, if that leaves fewer bends, adds at most 3% to the length, crosses no
-        more wires and runs over parts no more than before, and every spot obeys the same rules as the search."""
-        sp, o = self.sp, self.o
-        view = self.view(w["id"])
-        ok, _, _, _, ea, eb = self.rules(w, free_exits)
+        """Clean up a path: wherever the stretch between two of its corners on one layer can be one straight run,
+        or one bend, on that layer and in the mode's directions, take it, if that leaves fewer bends (going up or
+        down counts as a bend), adds at most 3% to the length, runs over parts no more than before, and every spot
+        obeys the same rules as the search. So a wire that went up and back down for nothing runs flat."""
+        sp = self.sp
+        flags, _, _, ea, eb = self.rules(w, free_exits)
+        ok = self.passable(flags)
+        _, ovr, _ = self.grid(w["id"])
         nd, half = len(self.dirs), len(self.dirs) // 2
         index = {d: k for k, d in enumerate(self.dirs)}
 
         def direction(a, b):
+            """The way from a to b: a direction index across, 'up'/'down' along the normal, else None."""
+            if a[1:] == b[1:]:
+                return "up" if b[0] > a[0] else "down" if b[0] < a[0] else None
             dx, dy = b[-2] - a[-2], b[-1] - a[-1]
             g = max(abs(dx), abs(dy))
-            return index.get((dx // g if dx else 0, dy // g if dy else 0)) if g and (dx == 0 or dy == 0 or abs(dx) == abs(dy)) else None
+            return index.get((dx // g if dx else 0, dy // g if dy else 0)) if dx == 0 or dy == 0 or abs(dx) == abs(dy) else None
 
         def run(a, d, n):
             di, dj = self.dirs[d]
-            return [(a[-2] + di * k, a[-1] + dj * k) for k in range(1, n + 1)]
-
-        def lift(a, cols, b):
-            """Columns after spot a, as spots on levels a wire can step through, ending on spot b; None if not."""
-            out, u = [], a
-            for col in cols:
-                nxt = self.onward(u, col, view)
-                if not nxt:
-                    return None
-                if col == b[-2:]:
-                    if b not in nxt:
-                        return None
-                    nxt = [b]
-                u = max(nxt, key=lambda v: (v[0] == u[0], ok(v)))
-                out.append(u)
-            return out
+            return [(a[0], a[1] + di * k, a[2] + dj * k) for k in range(1, n + 1)]
 
         def links(a, b):
-            """Ways from a to b with at most one bend, as the spots after a, up to and including b."""
-            if a[-2:] == b[-2:]:
-                return []                                   # the same column on two levels: no shortcut
+            """Ways from a to b on a's layer with at most one bend, as the spots after a, up to and including b."""
+            if a[0] != b[0] or a[1:] == b[1:]:
+                return []
             d = direction(a, b)
-            if d is not None:
-                got = lift(a, run(a, d, max(abs(b[-2] - a[-2]), abs(b[-1] - a[-1]))), b)
-                return [got] if got else []
+            if isinstance(d, int):
+                return [run(a, d, max(abs(b[-2] - a[-2]), abs(b[-1] - a[-1])))]
             dx, dy = b[-2] - a[-2], b[-1] - a[-1]
             sx, sy = (dx > 0) - (dx < 0), (dy > 0) - (dy < 0)
             if nd == 4:
@@ -431,26 +386,19 @@ class Router:
             out = []
             for d1, n1, d2, n2 in legs:
                 first = run(a, index[d1], n1)
-                got = lift(a, first + run(first[-1] if first else a, index[d2], n2), b)
-                if got:
-                    out.append(got)
+                out.append(first + run(first[-1] if first else a, index[d2], n2))
             return out
 
         def score(path):
-            bends, length, cross, over = 0, 0.0, 0, 0
             ds = [direction(path[k], path[k + 1]) for k in range(len(path) - 1)]
+            bends = sum(ds[k] != ds[k + 1] for k in range(len(ds) - 1))
             if ds and ea is not None and ds[0] != ea:
                 bends += 1
             if ds and eb is not None and ds[-1] != (eb + half) % nd:
                 bends += 1
-            bends += sum(ds[k] != ds[k + 1] for k in range(len(ds) - 1))
-            for k in range(1, len(path)):
-                v = path[k]
-                length += math.dist(path[k - 1][-2:], v[-2:]) * sp.step
-                if self.used[v] and ds[k - 1] is not None:
-                    cross += self.used[v] - self.axis[v][ds[k - 1] % half] > 0
-                over += bool(self.over[v])
-            return bends, length, cross, over
+            length = sum(math.dist(path[k - 1], path[k]) for k in range(1, len(path)))   # grid units; a ratio
+            over = sum(bool(ovr[v]) for v in path)
+            return bends, length, over
 
         def legal(path, lo, hi):
             for k in range(max(lo, 1), min(hi, len(path) - 1) + 1):
@@ -458,8 +406,7 @@ class Router:
                 if not ok(v):
                     return False
                 di, dj = v[-2] - u[-2], v[-1] - u[-1]
-                if di and dj and not (self.passable(ok, u, (u[-2] + di, u[-1]), view) and
-                                      self.passable(ok, u, (u[-2], u[-1] + dj), view)):
+                if di and dj and not (ok((u[0], u[1] + di, u[2])) and ok((u[0], u[1], u[2] + dj))):
                     return False                            # no cutting a corner past something
             return True
 
@@ -477,7 +424,7 @@ class Router:
                         if len(set(new)) != len(new):
                             continue                        # a loop back over itself
                         sc = score(new)
-                        if (sc[0] < cur[0] and sc[1] <= cur[1] * 1.03 + 1e-9 and sc[2] <= cur[2] and sc[3] <= cur[3]
+                        if (sc[0] < cur[0] and sc[1] <= cur[1] * 1.03 + 1e-9 and sc[2] <= cur[2]
                                 and legal(new, a + 1, a + len(link))):
                             cells, cur, changed = new, sc, True
                             break
@@ -487,73 +434,39 @@ class Router:
                     break
         return cells
 
-    def climbs(self, cells, sp=None):
-        """Where a wire changes level, as indices into cells: the spots before and after it are on levels whose
-        heights don't overlap, so the wire runs up or down through this column, filling it at every height (a hole,
-        an edge)."""
-        sp = sp or self.sp
-        return [k for k in range(1, len(cells) - 1) if sp.inside[cells[k - 1]] and sp.inside[cells[k + 1]] and
-                max(sp.floor[cells[k - 1]], sp.floor[cells[k + 1]]) > min(sp.ceil[cells[k - 1]], sp.ceil[cells[k + 1]]) + 1e-6]
-
     def footprint(self, cells, r):
-        """Spots a wire of radius r along cells takes (a typical wire centred there would touch it) with the way it
-        runs there, and spots one lane over (up to 0.35 mm past touching, or the next grid spot on a coarser grid):
-        on the level of the wire's own heights in each column."""
+        """Spots a wire of radius r along cells takes (a typical wire centred there would touch it), and spots one
+        lane over (up to 0.35 mm past touching, or the next grid spot on a coarser grid), on its own layer. A run up
+        or down takes its column, and the columns it touches, on both layers."""
         sp = self.sp
         touch = r + sp.r
         lane = max(touch + 0.35, sp.step * 1.01)
-        taken, beside = {}, set()
+        taken, beside = set(), set()
         m = int(math.ceil(lane / sp.step))
         for k in range(len(cells) - 1):
             ca, cb = cells[k], cells[k + 1]
             a, b = sp.xy(*ca), sp.xy(*cb)
-            ax = self.snap(b[0] - a[0], b[1] - a[1]) % (len(self.dirs) // 2)
             n = max(1, int(math.dist(a, b) / (sp.step / 2)))
-            level = {}
+            layers = {ca[0], cb[0]}
             for t in range(n + 1):
                 x, y = a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n
                 i, j = sp.cell(x, y)
-                src = ca if t <= n / 2 else cb
                 for ci in range(i - m, i + m + 1):
                     for cj in range(j - m, j + m + 1):
                         if not (0 <= ci < sp.nx and 0 <= cj < sp.ny):
                             continue
                         dd = math.dist(sp.xy(ci, cj), (x, y))
-                        if dd >= lane:
-                            continue
-                        key = (src, ci, cj)
-                        if key not in level:
-                            level[key] = next(iter(self.onward(src, (ci, cj), sp)), None)
-                        v = level[key]
-                        if v is None:                       # no level there at this wire's heights
-                            continue
-                        if dd < touch - 0.01:
-                            taken.setdefault(v, set()).add(ax)
-                        else:
-                            beside.add(v)
-        return taken, beside - set(taken)
+                        if dd < lane:
+                            (taken if dd < touch - 0.01 else beside).update((L, ci, cj) for L in layers)
+        return taken, beside - taken
 
     def place(self, wid, cells, sign=1):
-        sp = self.sp
         if sign > 0:
             self.cells[wid] = cells
-            r = self.radius.get(wid, sp.r)
-            up = {cells[k][-2:] for k in self.climbs(cells)}   # a climbing wire fills its columns, and the ones it touches
-            m = int(math.ceil((r + sp.r) / sp.step))
-            wide = {(i + di, j + dj) for i, j in up for di in range(-m, m + 1) for dj in range(-m, m + 1)
-                    if math.hypot(di, dj) * sp.step < r + sp.r}
-            self.cover[wid] = (*self.footprint(cells, r), wide)
-        taken, beside, wide = self.cover[wid]
-        for c in wide:
-            self.vertical[c] = self.vertical.get(c, 0) + sign
-            if not self.vertical[c]:
-                del self.vertical[c]
-        for c, axes in taken.items():
+            self.cover[wid] = self.footprint(cells, self.radius.get(wid, self.sp.r))
+        for c in self.cover[wid][0]:
             self.used[c] += sign
-            self.stack[c] += sign * 2 * self.radius.get(wid, sp.r)
-            for ax in axes:
-                self.axis[c][ax] += sign
-        for c in beside:
+        for c in self.cover[wid][1]:
             self.near[c] += sign
         if sign < 0:
             del self.cells[wid], self.cover[wid]
@@ -575,6 +488,8 @@ class Router:
         rip-up passes."""
         order = sorted(self.order(), key=lambda w: self.kept(w) is None)   # locked wires first: the rest go round them
         angled, self.unrouted, self.why, self.why_code = set(), [], {}, {}
+        if self.o["together"]:
+            return self.negotiate(order, angled, log, progress)
         for k, w in enumerate(order):
             if progress and k:                              # the wire before is done (routed or not)
                 progress({"done": k, "total": len(order), "wire": order[k - 1]["id"]})
@@ -610,13 +525,75 @@ class Router:
             if not changed:
                 break
         self.angled = angled
-        return [w for w in self.order() if w["id"] in self.cells]   # laid in the usual order: a locked wire that
-                                                                     # crossed over another still lies over it
+        return [w for w in self.order() if w["id"] in self.cells]
+
+    def negotiate(self, order, angled, log=print, progress=None):
+        """Route every wire at once (negotiated congestion, as chip routers do): each round every wire takes its
+        cheapest path with the others in place, but may run where another wire is, at a cost per mm that grows each
+        round (`share`, times `share_grow`), plus a lasting cost on spots fought over before (`history` more each
+        round), so the wires settle who gets which room. Ends when no wire runs where another one is, or after
+        `rounds`; then every wire still in another's way is routed again the usual way, around the others. Each
+        round's paths are kept in self.rounds."""
+        o, sp = self.o, self.sp
+        history = np.zeros_like(self.zero)
+        cost = o["share"]
+        ends = {w["id"]: [self.pads[w["from"]][0][:2], self.pads[w["to"]][0][:2]] for w in order}
+        clash = {}
+        for n in range(o["rounds"]):
+            for k, w in enumerate(order):
+                if w["id"] in self.unrouted:
+                    continue
+                if w["id"] in self.cells:
+                    self.place(w["id"], self.cells[w["id"]], -1)
+                self.share = history + np.float32(cost) * (self.used > 0)
+                try:
+                    try:
+                        cells = self.best(w, free_exits=w["id"] in angled)
+                    except NoRoute:
+                        cells = self.best(w, free_exits=True)    # no room straight out of a pad: leave it any way
+                        angled.add(w["id"])
+                except NoRoute:
+                    self.unrouted.append(w["id"])
+                    continue
+                finally:
+                    self.share = None
+                self.place(w["id"], cells)
+                if progress:
+                    progress({"pass": n + 1, "done": k + 1, "total": len(order), "wire": w["id"]})
+            clash = {}
+            for wid, cells in list(self.cells.items()):    # spots of a wire inside another wire's room
+                self.place(wid, cells, -1)
+                bad = [c for c in cells if self.used[c] and
+                       all(math.dist(sp.xy(*c), e) > self.joint for e in ends[wid])]
+                self.place(wid, cells)
+                if bad:
+                    clash[wid] = bad
+            self.rounds.append({wid: list(c) for wid, c in self.cells.items()})
+            log(f"together, round {n + 1}: {len(clash)} wires run where another one is")
+            if not clash:
+                break
+            for cells in clash.values():
+                for c in cells:
+                    history[c] += o["history"]
+            cost *= o["share_grow"]
+        for w in order:                                     # still in another's way: around the others, the usual way
+            if w["id"] in clash:
+                self.place(w["id"], self.cells[w["id"]], -1)
+                try:
+                    self.place(w["id"], self.best(w, free_exits=True))
+                except NoRoute:
+                    self.unrouted.append(w["id"])
+        for wid in self.unrouted:
+            w = next(x for x in order if x["id"] == wid)
+            self.why_code[wid], self.why[wid] = self.diagnose(w)
+            log(f"no way for wire {wid} ({w['from']} -> {w['to']}): {self.why[wid]}")
+        self.angled = angled
+        return [w for w in self.order() if w["id"] in self.cells]
 
     def diagnose(self, w):
         """Why wire w has no way: (code, plain words). Retries with one rule relaxed at a time and names the first
         one that lets it through. Codes: crowded, boxed_in, over_part, keepout_area, lid_before, else sealed."""
-        sp, o = self.sp, self.o
+        o = self.o
         codes = {"room": "crowded", "keepout": "boxed_in", "over": "over_part", "boxes": "keepout_area",
                  "avoid": "lid_before"}
         tries = [("room", "other wires already fill every way between its pins: move parts apart, use thinner "
@@ -625,12 +602,12 @@ class Router:
                  ("over", "the only way runs over a part, which this mode does not allow"),
                  ("boxes", "a keep-out area closes off every way between its pins (or its points to pass): move or "
                            "shrink the area"),
-                 ("avoid", "the only ways were where it got stuck under the lid before")]
+                 ("avoid", "the only ways were where it clashed with another wire before")]
         for what, reason in tries:
-            saved = (self.stack, self.keepout, o["over_part"], self.avoid, self.boxes)
+            saved = (self.used, self.keepout, o["over_part"], self.avoid, self.boxes)
             try:
                 if what == "room":
-                    self.stack = np.zeros_like(self.stack)
+                    self.used = np.zeros_like(self.used)
                 elif what == "keepout":
                     self.keepout = {}
                 elif what == "over" and o["over_part"] is None:
@@ -646,13 +623,12 @@ class Router:
             except NoRoute:
                 pass
             finally:
-                self.stack, self.keepout, o["over_part"], self.avoid, self.boxes = saved
+                self.used, self.keepout, o["over_part"], self.avoid, self.boxes = saved
         return "sealed", "parts, walls or the lid close off every way between its pins: check the pins sit inside the open space"
 
     def settle(self, order, log=print, rounds=4):
-        """Lay every wire, then run the checks. A wire that got stuck (no room to go over another under the lid),
-        left its space, or passes through a wire laid before it is rerouted around those spots, and all are laid
-        again."""
+        """Lay every wire, then run the checks. A wire that left its space or passes through a wire laid before it
+        is rerouted around those spots, and all are laid again."""
         from . import check
         sp = self.sp
         pos = {w["id"]: i for i, w in enumerate(order)}
@@ -661,21 +637,27 @@ class Router:
         locked = {w["id"]: self.kept(w) is not None for w in order}
         for n in range(rounds + 1):
             out = self.lay(order)
-            trouble = {wid: {q[-2:] for q in c} for wid, c in self.stuck.items() if c}
+            trouble = {}
             views = {w["id"]: self.view(w["id"]) for w in order}
             for wid, _, p in check.clearance(sp, out, ends, self.joint, jumpers, views):
-                trouble.setdefault(wid, set()).add(sp.cell(p[0], p[1]))
+                trouble.setdefault(wid, set()).add(p)
             for (a, b), p in check.overlaps(sp, out, ends, self.joint + 2.0, self.radius).items():
                 later, other = (a, b) if pos[a] > pos[b] else (b, a)
                 if any(math.dist(p[:2], e[:2]) <= self.joint + sp.step for e in ends[later]) or locked[later]:
                     later = other                           # at its own pin, or locked, it can't move: move the other
-                trouble.setdefault(later, set()).add(sp.cell(p[0], p[1]))
+                trouble.setdefault(later, set()).add(p)
             movable = [w for w in order if w["id"] in trouble and not locked[w["id"]]]
             if not movable or n == rounds:
                 return out
             moved = []
             for w in movable:
-                grow = {(i + di, j + dj) for i, j in trouble[w["id"]] for di in (-1, 0, 1) for dj in (-1, 0, 1)}
+                z0 = self.grid(w["id"])[2]
+                grow = set()
+                for p in trouble[w["id"]]:
+                    i, j = sp.cell(p[0], p[1])
+                    f = (p[2] - z0) / self.dz
+                    for k in {math.floor(f), math.ceil(f)}:  # the layers on either side of the clash
+                        grow.update((k, i + di, j + dj) for di in (-1, 0, 1) for dj in (-1, 0, 1))
                 self.avoid.setdefault(w["id"], set()).update(grow)
                 old = self.cells[w["id"]]
                 self.place(w["id"], old, -1)
@@ -690,119 +672,42 @@ class Router:
                 log(f"rerouted {', '.join(sorted(moved))} around a clash a check found (normal; the report says if "
                     "anything is left)")
 
-    # ---- heights ----
-    def heights(self, cells, za, zb, ends, stack, sp):
-        """A height for each spot: on the floor (the highest floor within `smooth` spots, so a wire over a row of
-        parts doesn't dip between them), over any wire already there, never into the ceiling. Then eased: between
-        two bumps within `bridge` spots it stays up; it never rises or drops faster than `climb`; easing only
-        raises it, and where that would hit the ceiling it keeps its first height."""
-        o = self.o
-        r = sp.r
-        base = self.corners(cells, sp.floor, max, sp)
-        ceil_k = self.corners(cells, sp.ceil, min, sp)
-        w = o["smooth"]
-        half = len(self.dirs) // 2
-        axis = [self.snap(cells[min(k + 1, len(cells) - 1)][-2] - cells[max(k - 1, 0)][-2],
-                          cells[min(k + 1, len(cells) - 1)][-1] - cells[max(k - 1, 0)][-1]) % half for k in range(len(cells))]
-        zs, fixed, pad = [], [], []
-        floor_k = [sp.floor[c] for c in cells]
-        for k, c in enumerate(cells):
-            near_pad = any(math.dist(sp.xy(*c), e) <= 1.5 for e in ends)
-            if not sp.inside[c] or sp.floor[c] > sp.ceil[c]:  # squeezed at a pad: keep the pad's own height
-                zs.append(za if k < len(cells) / 2 else zb)
-                fixed.append(True)
-                pad.append(True)
-                continue
-            z = max(b for b in base[max(0, k - w):k + w + 1] if np.isfinite(b))
-            z = min(z, ceil_k[k])
-            floor_k[k] = base[k]
-            zs.append(z if near_pad else min(self.over_wires(stack, c[-2:], z, axis[k], r), max(z, ceil_k[k])))
-            fixed.append(False)
-            pad.append(near_pad)
-        first = list(zs)
-        b = o["bridge"]
-        for k in range(len(cells)):                         # a bump on both sides within `bridge`: stay up across
-            if not fixed[k]:
-                zs[k] = max(first[k], min(max(first[max(0, k - b):k + 1]), max(first[k:k + b + 1])))
-        run = [math.dist(cells[k][-2:], cells[k + 1][-2:]) * sp.step * o["climb"] for k in range(len(cells) - 1)]
-        for _ in range(20):
-            before = list(zs)
-            for order in (range(1, len(cells)), range(len(cells) - 2, -1, -1)):
-                for k in order:
-                    n = k - 1 if order.step == 1 else k + 1
-                    if not fixed[k]:
-                        zs[k] = max(zs[k], zs[n] - run[min(k, n)])
-            for k, c in enumerate(cells):
-                if fixed[k]:
-                    continue
-                z = max(zs[k], floor_k[k]) if pad[k] else self.over_wires(stack, c[-2:], max(zs[k], floor_k[k]), axis[k], r)
-                zs[k] = z if z <= ceil_k[k] + 1e-9 else first[k]   # no room over the wires here: its first height
-            if zs == before:
-                break
-        return zs, fixed
-
-    def corners(self, cells, field, pick, sp):
-        """The field at each spot, taking in the spots next to it on the path (a straight segment between two spots
-        then stays within both) and the two corner spots a diagonal step passes close to."""
-        out = []
-        for k, c in enumerate(cells):
-            f = field[c]
-            for n in (k - 1, k + 1):
-                if 0 <= n < len(cells) and sp.inside[cells[n]]:
-                    f = pick(f, field[cells[n]])
-                if 0 <= n < len(cells) and cells[n][-2] != c[-2] and cells[n][-1] != c[-1]:
-                    for col in ((cells[n][-2], c[-1]), (c[-2], cells[n][-1])):
-                        mine = self.onward(c, col, sp)      # the corner's level the step passes: one both ends reach
-                        q = next((v for v in mine if v in self.onward(cells[n], col, sp)), mine[0] if mine else None)
-                        if q is not None and sp.inside[q]:
-                            f = pick(f, field[q])
-            out.append(f)
-        return out
-
-    def over_wires(self, stack, c, z, axis, r):
-        """The lowest height at or above z where a wire at spot c clears every wire already there. A wire running
-        across another clears it one spot early on each side, so the ramp up to the crossing can't clip it; one
-        running alongside only clears what it would touch, so ribbons lie flat side by side. r: this wire's
-        radius; each laid wire's band already holds its own."""
-        for lo, hi, core, axes in sorted(stack.get(c, ()), key=lambda iv: iv[0]):
-            if not core and axis in axes:
-                continue
-            if z - r < hi + 0.02 and z + r > lo - 0.02:     # would touch a wire already there: go over it
-                z = hi + r + 0.03
-        return z
-
+    # ---- points ----
     def lay(self, order):
-        """Heights for every wire, in routing order: the first wires lie flat, later ones go over them. Each wire is
-        then checked against every wire already laid, every 0.1 mm, and lifted (and eased again) wherever it comes
-        closer than one wire width, so no two wires pass through each other except at a joint they share."""
+        """Each wire's points, in model-free turned coordinates: its spots at their layers' heights, from pad to pad.
+        Each end is then straightened if the result still clears every other wire, laid before or after it."""
         sp = self.sp
-        stack, out, laid = {}, {}, {}
+        out, laid, where = {}, {}, {}
         for w in order:
-            cells = self.cells[w["id"]]
-            v = self.view(w["id"])
-            if self.kept(w):                                # locked: exactly its own path; later wires go over it
-                out[w["id"]] = self.kept(w)
-                self.stuck[w["id"]] = set()
-                self.record(out[w["id"]], stack, laid, (self.pads[w["from"]][0], self.pads[w["to"]][0]), v.r)
+            (pa, _), (pb, _) = self.pads[w["from"]], self.pads[w["to"]]
+            if self.kept(w):                                # locked: exactly its own path
+                full = self.kept(w)
+            else:
+                z0 = self.grid(w["id"])[2]
+                pts = [(*sp.xy(*c), z0 + c[0] * self.dz) for c in self.cells[w["id"]]]
+                full = self.unclip([pa] + simplify(pts) + [pb], self.view(w["id"]))
+                full = [p for k, p in enumerate(full) if k == 0 or math.dist(p, full[k - 1]) > 0.05]
+            out[w["id"]] = full
+            where[w["id"]] = self.record(full, laid, (pa, pb), self.view(w["id"]).r, w["id"])
+        for w in order:
+            if self.kept(w):
                 continue
-            up = set(self.climbs(cells, v))                 # a climbing column gets two points: the height it comes in
-            cells = [c for k, c in enumerate(cells) for _ in range(2 if k in up else 1)]   # at, and the one it leaves at
-            (pa, ea), (pb, eb) = self.pads[w["from"]], self.pads[w["to"]]
-            zs, fixed = self.heights(cells, pa[2], pb[2], (pa[:2], pb[:2]), stack, v)
-            zs, self.stuck[w["id"]] = self.clear(cells, zs, fixed, laid, (pa, pb), v)
-            full = self.unclip([pa] + simplify([(*sp.xy(*c), z) for c, z in zip(cells, zs)]) + [pb], v)
-            full = [p for k, p in enumerate(full) if k == 0 or math.dist(p, full[k - 1]) > 0.05]
+            v, full = self.view(w["id"]), out[w["id"]]
+            ends = (self.pads[w["from"]][0], self.pads[w["to"]][0])
             for side in (False, True):                     # straighten each end, if the result still fits
                 better = align_ends(full, sp.step, self.dirs, (side,))
-                if better != full and self.fits(better, laid, (pa, pb), v):
+                if better != full and self.fits(better, laid, ends, v, w["id"]):
                     full = better
-            out[w["id"]] = full
-            self.record(full, stack, laid, (pa, pb), v.r)
+            if full != out[w["id"]]:
+                for c in where[w["id"]]:                    # its points as laid: the straightened ones instead
+                    laid[c] = [e for e in laid[c] if e[5] != w["id"]]
+                where[w["id"]] = self.record(full, laid, ends, v.r, w["id"])
+                out[w["id"]] = full
         return out
 
     def unclip(self, full, sp):
         """The points with a corner added wherever a straight run between two heights would cut through a part (off a
-        pin near a part's edge, into a hole, past a shelf's edge): across at one height, then straight up or down."""
+        pin near a part's edge): across at one height, then straight up or down."""
         def cuts(a, b):
             return any(sp.solid_at(*sp.cell(x, y), z) for t in range(1, 20)
                        for x, y, z in [tuple(a[k] + (b[k] - a[k]) * t / 20 for k in range(3))])
@@ -817,39 +722,22 @@ class Router:
             out.append(b)
         return out
 
-    def record(self, full, stack, laid, ends, r):
-        """Remember a laid wire of radius r: per spot, the heights it takes (a first guess for later wires), and its
-        points every 0.1 mm (the exact check)."""
+    def record(self, full, laid, ends, r, wid):
+        """Remember a laid wire wid of radius r: its points every 0.1 mm, by grid column. Returns those columns."""
         sp = self.sp
-        band = {}
-        touch = r + sp.r
-        reach = touch + sp.step
-        m = int(math.ceil(reach / sp.step))
+        cols = set()
         for k in range(len(full) - 1):
             a, b = full[k], full[k + 1]
-            if math.dist(a, b) < 1e-9:
-                continue
-            flat = math.dist(a[:2], b[:2]) >= 1e-9        # a climb straight up or down runs along no axis, but counts
-            ax = self.snap(b[0] - a[0], b[1] - a[1]) % (len(self.dirs) // 2) if flat else None
             n = max(1, int(math.dist(a, b) / 0.1))
             for t in range(n + 1):
                 x, y, z = (a[q] + (b[q] - a[q]) * t / n for q in range(3))
-                i, j = sp.cell(x, y)
-                laid.setdefault((i, j), []).append((x, y, z, ends, r))
-                for ci in range(i - m, i + m + 1):
-                    for cj in range(j - m, j + m + 1):
-                        d = math.dist(sp.xy(ci, cj), (x, y))
-                        if d < reach - 0.01:
-                            e = band.setdefault((ci, cj), [z, z, False, set()])
-                            e[0], e[1] = min(e[0], z), max(e[1], z)
-                            e[2] |= d < touch - 0.01
-                            if ax is not None:
-                                e[3].add(ax)
-        for c, (lo, hi, core, axes) in band.items():
-            stack.setdefault(c, []).append((lo - r, hi + r, core, frozenset(axes)))
+                c = sp.cell(x, y)
+                laid.setdefault(c, []).append((x, y, z, ends, r, wid))
+                cols.add(c)
+        return cols
 
-    def fits(self, full, laid, ends, sp):
-        """Whether a wire stays in its space (sp: as this wire sees it) and clear of every laid wire (the same tests
+    def fits(self, full, laid, ends, sp, me):
+        """Whether wire me stays in its space (sp: as it sees it) and clear of every other laid wire (the same tests
         the checks run)."""
         embedded = [sp.solid_at(*sp.cell(e[0], e[1]), e[2]) for e in ends]
         for k in range(len(full) - 1):
@@ -857,7 +745,7 @@ class Router:
             n = max(1, int(math.dist(a, b) / 0.1))
             for t in range(n + 1):
                 p = tuple(a[q] + (b[q] - a[q]) * t / n for q in range(3))
-                if p[2] < self.need(laid, p, ends, sp.r) - 1e-6:
+                if self.clash(laid, p, ends, sp.r, me):
                     return False
                 near = [math.dist(p[:2], e[:2]) <= self.joint for e in ends]
                 if any(near):                               # at a joint: touching the part is fine, going through isn't
@@ -868,69 +756,122 @@ class Router:
                     return False
         return True
 
-    def need(self, laid, s, ends, r):
-        """The lowest height a point s of a wire of radius r may have, given the wires already laid (-inf if nothing
-        is near). Touching is fine (ribbons); passing through is not."""
+    def clash(self, laid, s, ends, r, me):
+        """Whether a point s of wire me, of radius r, passes through another laid wire (touching is fine), away from
+        a joint they share."""
         sp = self.sp
         i, j = sp.cell(s[0], s[1])
         m = int(math.ceil((r + max(self.radius.values(), default=sp.r)) / sp.step))
-        best = -math.inf
         for ci in range(i - m, i + m + 1):
             for cj in range(j - m, j + m + 1):
-                for x, y, z, other, ro in laid.get((ci, cj), ()):
-                    D = r + ro
-                    d = math.hypot(x - s[0], y - s[1])
-                    if d >= D:
+                for x, y, z, other, ro, wid in laid.get((ci, cj), ()):
+                    if wid == me or math.dist((x, y, z), s) >= r + ro - 1e-6:
                         continue
                     shared = [e for e in ends if any(math.dist(e[:2], f[:2]) < 0.05 for f in other)]
                     if any(math.dist(s[:2], e[:2]) <= self.joint + 2.0 for e in shared):
                         continue                            # twisted in with it at a joint they share
-                    best = max(best, z + math.sqrt(D * D - d * d))
-        return best
+                    return True
+        return False
 
-    def clear(self, cells, zs, fixed, laid, ends, sp):
-        o = self.o
-        zs = list(zs)
-        ceil_k = self.corners(cells, sp.ceil, min, sp)
-        stuck = set()
-        run = [math.dist(cells[k][-2:], cells[k + 1][-2:]) * sp.step * o["climb"] for k in range(len(cells) - 1)]
-        span = o["bridge"]
-        bridged = False
-        for _ in range(15):
-            lift = {}
-            for k in range(len(cells) - 1):
-                if fixed[k] and fixed[k + 1]:
-                    continue
-                a, b = (*sp.xy(*cells[k]), zs[k]), (*sp.xy(*cells[k + 1]), zs[k + 1])
-                n = max(1, int(math.dist(a, b) / 0.1))
-                for t in range(n + 1):
-                    p = tuple(a[q] + (b[q] - a[q]) * t / n for q in range(3))
-                    gap = self.need(laid, p, ends, sp.r) - p[2]
-                    if gap > 1e-6:
-                        for q in (k, k + 1):
-                            if not fixed[q]:
-                                lift[q] = max(lift.get(q, 0.0), gap + 0.005)
-            if not lift:
-                stuck = set()
-                if bridged:
-                    break
-                bridged = True                              # bumps the exact check added: stay up between close ones
-                first = list(zs)
-                for k in range(len(cells)):
-                    if not fixed[k]:
-                        top = min(max(first[max(0, k - span):k + 1]), max(first[k:k + span + 1]))
-                        zs[k] = max(first[k], min(top, ceil_k[k]))
-            stuck = set()
-            for q, dz in lift.items():
-                if zs[q] + dz > ceil_k[q]:
-                    stuck.add(cells[q])                     # no room to go over: the router must find another way
-                zs[q] = min(zs[q] + dz, max(zs[q], ceil_k[q]))   # never up into the lid
-            for order in (range(1, len(cells)), range(len(cells) - 2, -1, -1)):
-                for k in order:
-                    n = k - 1 if order.step == 1 else k + 1
-                    if not fixed[k]:
-                        zs[k] = min(max(zs[k], zs[n] - run[min(k, n)]), max(zs[k], ceil_k[k]))
-        return zs, stuck
+
+def search(flags, extra, sa, sb, ea, eb, dirs, steps, turns, step, over_f, hug, bundle, cross, high, climb, zbend, weight,
+           dz):
+    """The cheapest path from spot sa to spot sb, as spots (layer, i, j), and its cost; None when there is no way.
+    flags: [layer, i, j] (see FREE...). extra: [layer, i, j], float32: more cost per mm at each spot (up or down: per
+    dz mm). ea/eb: exit directions (index into dirs), -1 for any. steps: each direction's
+    step in mm. turns: (turn, cost) pairs. over_f, hug, bundle: cost factors over a part, beside a wire, beside a
+    mate. cross: per mm over or under another wire. high: cost factor per layer up. climb: per layer up or down.
+    zbend: turning to go up or down, or back to across. weight: how much the guess of the cost left counts (above 1:
+    a faster search for a path at most that many times the cheapest). A state is a spot and a heading: one of dirs across, or up
+    (len(dirs)) or down. core/src/lib.rs is the same search, step for step: change both together."""
+    K, nx, ny = flags.shape
+    nd, half = len(dirs), len(dirs) // 2
+    UP, DOWN = nd, nd + 1
+    cheapest = min(hug, bundle, 1.0)
+    diag = math.sqrt(2) - 1
+
+    def h(v):
+        di, dj = abs(v[1] - sb[1]), abs(v[2] - sb[2])
+        d = di + dj if nd == 4 else max(di, dj) + diag * min(di, dj)
+        return (d * step * cheapest + abs(v[0] - sb[0]) * climb) * weight
+
+    def ok(v):
+        return 0 <= v[0] < K and 0 <= v[1] < nx and 0 <= v[2] < ny and flags[v] & FREE
+
+    goal = (-1, -1, -1)
+    q, dist, prev = [], {}, {}
+    for d in ([ea] if ea >= 0 else range(nd + 2)):
+        dist[(sa, d)] = 0.0
+        heapq.heappush(q, (h(sa), 0.0, sa, d))
+    found = False
+    while q:
+        _, g, u, d = heapq.heappop(q)
+        if u == goal:
+            found = True
+            break
+        if g > dist.get((u, d), math.inf):
+            continue
+        k, i, j = u
+        if u == sb:                                         # arrive pointing back at the pad: bend there if needed
+            fin = math.inf
+            if eb < 0:
+                fin = g
+            elif d >= nd:
+                fin = g + zbend
+            else:
+                want = (eb + half) % nd
+                t = min((d - want) % nd, (want - d) % nd)
+                for tt, tc in turns:
+                    if tt == t:
+                        fin = g + tc
+                        break
+            if fin < dist.get((goal, 0), math.inf):
+                dist[(goal, 0)] = fin
+                prev[(goal, 0)] = (u, d)
+                heapq.heappush(q, (fin, fin, goal, 0))
+        if d >= nd:                                         # going up or down: turn to any way across
+            moves = [(nd_, zbend) for nd_ in range(nd)]
+        else:
+            moves = [((d + t) % nd, tc) for t, tc in turns]
+        for nd_, tc in moves:
+            di, dj = dirs[nd_]
+            v = (k, i + di, j + dj)
+            if not ok(v):
+                continue
+            if di and dj and not (ok((k, i + di, j)) and ok((k, i, j + dj))):
+                continue                                    # no cutting a corner past something
+            f = flags[v]
+            mult = 1.0 + high * k
+            if f & OVER:
+                mult *= over_f
+            if f & PULL:
+                mult *= bundle
+            elif f & NEAR:
+                mult *= hug
+            ng = g + steps[nd_] * (mult + (cross if f & CROSS else 0.0) + float(extra[v])) + tc
+            if ng < dist.get((v, nd_), math.inf):
+                dist[(v, nd_)] = ng
+                prev[(v, nd_)] = (u, d)
+                heapq.heappush(q, (ng + h(v), ng, v, nd_))
+        for nd_, dk in ((UP, 1), (DOWN, -1)):
+            if d == (DOWN if dk > 0 else UP):
+                continue                                    # no turning back on itself
+            v = (k + dk, i, j)
+            if not ok(v):
+                continue
+            ng = g + climb + (0.0 if d == nd_ else zbend) + dz * float(extra[v])
+            if ng < dist.get((v, nd_), math.inf):
+                dist[(v, nd_)] = ng
+                prev[(v, nd_)] = (u, d)
+                heapq.heappush(q, (ng + h(v), ng, v, nd_))
+    if not found:
+        return None
+    out, s = [], prev[(goal, 0)]
+    while s in prev:
+        out.append(s[0])
+        s = prev[s]
+    out.append(s[0])
+    return out[::-1], dist[(goal, 0)]
 
 
 def align_ends(full, step, dirs, sides=(False, True)):

@@ -14,7 +14,8 @@ __all__ = ["run", "setup", "load_project", "Space", "Router", "NoRoute", "MODES"
 # https://cdn.shopify.com/s/files/1/1381/0993/files/UL1007_Dual-Rated_Hookup_Wire.pdf. Other gauges and other wire
 # kinds (silicone, wire-wrap) differ too much to guess: give those as diameter_mm.
 OUTPUTS = ("result.json", "report.txt", "wiring.wireviz.yml", "cutlist.csv", "wires.stl", "wires.glb", "top.svg",
-           "wires_paths.dxf", "wires.step", "wires_paths.step", "base_grooved.stl")   # every file run() can make
+           "wires_paths.dxf", "wires.step", "wires_paths.step", "base_grooved.stl", "rounds.json",
+           "animate.html")   # every file run() or animate can make
 AWG_MM = {18: 2.0, 20: 1.8, 22: 1.6, 24: 1.4, 26: 1.3}
 
 COLOURS = {"red": "#d22", "black": "#222", "orange": "#f80", "blue": "#26f", "yellow": "#db0", "green": "#1a3",
@@ -424,6 +425,10 @@ def write(report, router, turned, out_dir, formats=("stl", "glb"), log=print):
         json.dump(report, f, indent=1)
     with open(os.path.join(out_dir, "report.txt"), "w") as f:
         f.write(text_report(report))
+    if router.rounds:                                      # routed "together": each round's paths, for animate
+        with open(os.path.join(out_dir, "rounds.json"), "w") as f:
+            json.dump([{wid: [[round(float(v), 3) for v in sp.back((*sp.xy(*c), router.grid(wid)[2] + c[0] * router.dz))]
+                              for c in cells] for wid, cells in rd.items()} for rd in router.rounds], f)
     with open(os.path.join(out_dir, "wiring.wireviz.yml"), "w") as f:
         f.write(to_wireviz(report))
     with open(os.path.join(out_dir, "cutlist.csv"), "w", newline="") as f:   # in the order to wire them up

@@ -7,6 +7,7 @@ an agent can write a wiring table with names that exist.
 python -m wire_anything boards: the boards in the built-in parts library; boards --show KEY [--notes]: one board's size,
 pin 1, USB end, body blocks, how rotate turns it, and every pin's position; --notes adds its notes (sources, caveats).
 python -m wire_anything inspect|split|probe|fritzing|check ...: helpers before routing; run one with --help.
+python -m wire_anything animate project.json [out_dir]: after routing, animate.html with every wire growing in 3D.
 python -m wire_anything mcp: the same as tools for AI apps (Model Context Protocol, over stdio); needs `pip install mcp`."""
 import csv
 import importlib
@@ -16,7 +17,8 @@ import sys
 from . import FORMATS, run
 
 # command -> the module whose main(argv) runs it, so each helper lives in its own file
-HELPERS = {"inspect": "geometry", "split": "geometry", "probe": "geometry", "fritzing": "fritzing", "check": "precheck"}
+HELPERS = {"inspect": "geometry", "split": "geometry", "probe": "geometry", "fritzing": "fritzing", "check": "precheck",
+           "animate": "animate"}
 
 
 def main(argv=None):

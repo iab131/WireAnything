@@ -45,4 +45,4 @@ Place them as `boards`, as in an enclosure. In breadboard mode the router never 
 
 - No lid, so no lid clearance line and no "into the lid" problems.
 - Wires never go over parts, so a part in the way must be routed around. Leave a row of holes free round crowded parts.
-- `cross` and `along` cost much more, so the router prefers longer, neater wires. That is on purpose: a breadboard is easier to check when wires don't cross.
+- `cross` costs much more, so the router prefers longer, neater wires. That is on purpose: a breadboard is easier to check when wires don't cross.
