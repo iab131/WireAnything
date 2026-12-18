@@ -1,0 +1,8 @@
+{
+  "name": "wire-anything",
+  "description": "Route every wire of a hobby electronics build inside a 3D-printed enclosure or on a breadboard: checks the wires fit and the lid closes, writes a cut list",
+  "version": "0.1.0",
+  "author": { "name": "Enhe Bai" },
+  "repository": "https://github.com/iab131/WireAnything",
+  "license": "PolyForm-Noncommercial-1.0.0"
+}

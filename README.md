@@ -1,24 +1,74 @@
-# Wire Anything
+<p align="center">
+  <img src="docs/logo.svg" width="220" alt="Wire Anything logo: WIRE in blue pixel letters, ANYTHING under it, three routed wires">
+</p>
 
-Wire Anything finds a path for every wire in a hobby electronics build, inside a 3D-printed enclosure or on a breadboard. It then checks that the wires fit and the lid closes, and writes a cut list and the wires in 3D.
+<h1 align="center">Wire Anything</h1>
 
-It is made for AI coding agents. The skill in `skills/wire-anything/` teaches an agent the whole job: read the person's model, firmware and schematic, write the project, route it, and fix what the report says.
+<p align="center"><b>Tell your coding agent to wire up your build. It finds a path for every wire.</b></p>
+
+<p align="center">
+Give your agent the 3D model of your enclosure and the pins you use. Wire Anything finds a path for every wire,
+checks that the lid still closes, and gives you a cut list in build order and the wires as 3D files.
+</p>
+
+<p align="center">
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/licence-free%20for%20non--commercial%20use-f2b705" alt="Licence: free for non-commercial use"></a>
+  <a href="#give-the-skill-to-your-agent"><img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757" alt="Claude Code plugin"></a>
+  <a href="#give-the-skill-to-your-agent"><img src="https://img.shields.io/badge/Agent%20Skill-any%20agent-1f8fff" alt="Agent Skill for any agent"></a>
+  <a href="#give-the-skill-to-your-agent"><img src="https://img.shields.io/badge/MCP-server-21a35a" alt="MCP server"></a>
+</p>
+
+<p align="center">
+  <img src="docs/demo.gif" width="720" alt="46 tangled wires float out of a desk pet's head and drop one by one into routed paths">
+</p>
+
+<p align="center"><i>The 46 wires in a desk pet's head, routed by Wire Anything.</i></p>
 
 ## Install
 
-```bash
-uv tool install "wire-anything[step,mcp] @ git+https://github.com/iab131/wire-anything"
-```
+1. Install the router. You need [uv](https://docs.astral.sh/uv/).
 
-- `step` reads STEP models.
-- `mcp` runs the MCP server for AI apps.
-- `cad` writes the wires as STEP.
+   ```bash
+   uv tool install "wire-anything[step,mcp] @ git+https://github.com/iab131/WireAnything"
+   ```
+
+   `step` reads STEP models, `mcp` runs the MCP server, and `cad` writes the wires as STEP.
+
+2. Give the skill to your agent. Pick the one you use.
 
 ## Give the skill to your agent
 
-- **Claude Code:** copy `skills/wire-anything` into `~/.claude/skills/` (every project) or `.claude/skills/` (one project).
-- **Other agents:** point them at `skills/wire-anything/SKILL.md`. It is plain markdown.
-- **MCP tools** (Claude Desktop, Cursor and others): add a server that runs `wire-anything mcp`.
+**Claude Code.** Add it as a plugin, in a Claude Code session:
+
+```
+/plugin marketplace add iab131/WireAnything
+/plugin install wire-anything@wire-anything
+```
+
+**Codex, Cursor, Gemini CLI, OpenCode and other agents.** The skill follows the open [Agent Skills](https://github.com/vercel-labs/skills) format, so one command installs it for the agents it finds on your machine (add `-g` for every project):
+
+```bash
+npx skills add iab131/WireAnything
+```
+
+**Apps that use MCP** (Claude Desktop, Cursor, Windsurf and others). Add this server to the app's MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "wire-anything": { "command": "wire-anything", "args": ["mcp"] }
+  }
+}
+```
+
+**Any other agent.** Copy `skills/wire-anything` into the folder your agent reads skills from, or point it at `skills/wire-anything/SKILL.md`. It is plain markdown.
+
+Then ask your agent something like *"wire up my project"* in the folder with your model and firmware.
+
+## What goes in, what comes out
+
+- **In:** the enclosure as STL, STEP, 3MF, OBJ or GLB (or a flat breadboard), the boards from the built-in library or your own pads, and which pins connect: from a KiCad netlist, a Fritzing sketch, your firmware's pin numbers or a pin table.
+- **Out:** a path for every wire, a report of anything that doesn't fit, cut lengths and a cut list in build order, the wires as STL, GLB, STEP or DXF, and a base to print with a groove under each wire.
 
 ## Commands
 

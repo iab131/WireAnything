@@ -27,7 +27,7 @@ Both jobs also use:
 wire-anything --help
 ```
 
-If that fails, install it: `uv tool install "wire-anything[step,mcp] @ git+https://github.com/iab131/wire-anything"` (or the same with `pipx install`). The `step` extra reads STEP models. `python -m wire_anything` works the same as `wire-anything` wherever the package is installed.
+If that fails, install it: `uv tool install "wire-anything[step,mcp] @ git+https://github.com/iab131/WireAnything"` (or the same with `pipx install`). The `step` extra reads STEP models. `python -m wire_anything` works the same as `wire-anything` wherever the package is installed.
 
 Run it from any folder. Give full paths. Paths inside project.json are relative to project.json.
 
