@@ -132,6 +132,7 @@ Override the router's costs for a mode. Most projects never need this.
 | `hug` | 0.85 | 0.7 | cost factor right beside another wire (below 1 makes ribbons) |
 | `bundle` | 0.5 | 0.5 | cost factor right beside a wire that starts and ends near this one (makes bundles) |
 | `weight` | 3 | 3 | above 1 the search is faster and may take a path up to that many times the cheapest |
+| `routing` | `"3d"` | `"3d"` | `"3d"`: each wire takes whatever height pays, climbing over parts and wires. `"2d"`: each wire lies as low as it can and rises only to pass a wire or part or reach a pin (about 20% more wire) |
 | `together` | false | false | `true`: route every wire at once and let them settle who gets which room: neater bundles, much slower |
 | `rounds` | 40 | 40 | with `together`: the most rounds before the wires still in another's way are routed around it |
 | `passes` | 3 | 3 | rounds of ripping up and routing again |

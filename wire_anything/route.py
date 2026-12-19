@@ -55,6 +55,10 @@ MODES = {
                        hug=0.7, bundle=0.5, passes=3, stub=0.0, slack=0.0, round_to=2.54),
 }
 MAX_LAYERS = 400
+# routing "2d": each wire lies as low as it can and rises only to pass over a wire or a part, or to reach a pin, then
+# drops back. A stronger cost for running above the base does it; 0.5 got most of the lowering on the desk pet (mean
+# height 2.3 mm lower than 3d) for about 20% more wire, while 2 or 5 added bends and bumps for little more.
+ROUTING = {"3d": {}, "2d": {"high": 0.5}}
 
 
 class NoRoute(Exception):
@@ -82,11 +86,15 @@ class Router:
         wires: [{"id", "from", "to", ...}]; a wire may also have "via": [points it must pass, in order] and
         "locked": true with its "path" (model points) to keep that path. keepouts: [{"box": [corner, corner]}] in
         model coordinates: no wire runs over the box's outline seen from above, except at its own pins.
-        opts: any MODES setting, to override the mode's."""
+        opts: any MODES setting, to override the mode's, and routing: "3d" (the default: a wire takes whatever height
+        pays) or "2d" (it lies as low as it can; see ROUTING)."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {sorted(MODES)}, not {mode!r}")
-        self.sp, self.mode = space, mode
-        self.o = {**MODES[mode], **opts}
+        routing = opts.pop("routing", "3d")
+        if routing not in ROUTING:
+            raise ValueError(f"routing must be one of {sorted(ROUTING)}, not {routing!r}")
+        self.sp, self.mode, self.routing = space, mode, routing
+        self.o = {**MODES[mode], **ROUTING[routing], **opts}
         self.dirs = DIRS8 if self.o["dirs"] == 8 else DIRS8[::2]
         self.turn_cost = {0: 0.0}
         nd = len(self.dirs)
