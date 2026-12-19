@@ -65,6 +65,13 @@ Ask one clear question at a time, before you route, when the answer changes the 
   space between them) or **all together** (`"settings": {"together": true}`: the wires settle their room together and
   huddle into neater bundles, but it is much slower: many minutes for 50+ wires). Both pass the same checks.
 
+**3D or 2D routing.** Route in 3D, the default, unless the user asks for flat wiring, wires kept on the floor, or 2D.
+Then set `"settings": {"routing": "2d"}` (or pass `routing: "2d"` to the MCP `route` tool): each wire lies as low as it
+can and rises only to pass over a wire or a part, or to reach a pin, then drops back. It is lower and flatter, with
+about 20% more wire. In 3D a wire takes whatever height pays, so it climbs over parts and other wires to save length.
+Both pass the same checks, and the report's first line names the one used. Don't ask about this unless the user brings
+it up.
+
 [connections.md](references/connections.md) has the details. Don't ask about what you can measure in the model. Make every other choice yourself and write it in the wiring table's `note` column.
 
 ## Hand back

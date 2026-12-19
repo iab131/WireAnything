@@ -198,6 +198,7 @@ def run(project, out_dir=None, log=print, formats=("stl", "glb"), progress=None)
     n = max(len(wires), 1)
     report = {
         "mode": mode,
+        "routing": router.routing,
         "passed": not bad and not over and not tall and not router.unrouted and not any(x.startswith("ERROR") for x in checked),
         "problems": {
             "check": [x[len("ERROR "):] for x in checked if x.startswith("ERROR")],
@@ -391,7 +392,7 @@ def long_way(report):
 
 def text_report(report):
     """report.txt: every wire, ok or not, and why, for reading."""
-    lines = [("PASSED" if report["passed"] else "FAILED") + f" ({report['mode']}, {len(report['wires'])} wires routed, "
+    lines = [("PASSED" if report["passed"] else "FAILED") + f" ({report['mode']}, {report.get('routing', '3d')} routing, {len(report['wires'])} wires routed, "
              f"{len(report['problems']['unrouted'])} not)", ""]
     lines += failures(report) + long_way(report) + [""]
     if report.get("check_warnings"):                        # what `check` warns of: these don't fail the run

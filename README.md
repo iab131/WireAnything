@@ -87,7 +87,7 @@ wire-anything mcp                         the same as MCP tools, over stdio
 
 ## How it routes
 
-It runs an A* search in 3D: across a grid, and up or down along the base's normal in layers one wire thick. A wire keeps one height and goes straight up or down only where that pays: to reach a pin at another height, or to pass over a part or another wire. The cost counts length, bends, height changes, running high and crossings, and gives a small discount for running beside another wire. By default it routes one wire at a time, then rips up and reroutes every wire a few times. With `"settings": {"together": true}` it routes every wire at once and lets them negotiate for room over several rounds (negotiated congestion, as chip routers do): neater bundles, much slower. It doesn't use a trained model.
+It runs an A* search in 3D: across a grid, and up or down along the base's normal in layers one wire thick. A wire keeps one height and goes straight up or down only where that pays: to reach a pin at another height, or to pass over a part or another wire. The cost counts length, bends, height changes, running high and crossings, and gives a small discount for running beside another wire. By default it routes one wire at a time, then rips up and reroutes every wire a few times. With `"settings": {"together": true}` it routes every wire at once and lets them negotiate for room over several rounds (negotiated congestion, as chip routers do): neater bundles, much slower. With `"settings": {"routing": "2d"}` each wire instead lies as low as it can and rises only to pass over a wire or a part, or to reach a pin: lower and flatter, with about 20% more wire. 3D is the default. It doesn't use a trained model.
 
 ## Working on it
 

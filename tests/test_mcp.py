@@ -58,6 +58,12 @@ def test_build_and_route_a_project_with_the_tools(tmp_path):
     assert res["out"] == os.path.join(folder, "out") and os.path.exists(os.path.join(folder, "out", "report.txt"))
     assert res["summary"].startswith(("PASSED", "FAILED")) and isinstance(res["problems"], list)
     assert res["cut_list"].splitlines()[0].startswith("step,id,colour") and len(res["cut_list"].splitlines()) == 2
+    assert "3d routing" in res["summary"]
+    with pytest.raises(ValueError, match="routing must be"):
+        tools.route(folder, routing="flat")
+    assert "2d routing" in tools.route(folder, routing="2d")["summary"]
+    with open(info["project"]) as f:
+        assert json.load(f)["settings"] == {"routing": "2d"}   # kept for the next route
 
 
 def test_route_says_why_a_wire_failed(tmp_path):

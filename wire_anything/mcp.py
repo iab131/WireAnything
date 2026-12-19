@@ -12,7 +12,7 @@ import threading
 from . import failures, load_project, run, text_report
 from . import precheck
 from .parts import Library, describe
-from .route import MODES
+from .route import MODES, ROUTING
 from .edit import NEW_PROJECT, Project, labels, number
 
 INSTALL = "The Wire Anything MCP server needs the MCP Python SDK: run `pip install mcp` in the Python that runs Wire Anything."
@@ -153,11 +153,18 @@ def set_wires(project: str, wires: list[dict]):
     return _summary(app)
 
 
-def route(project: str, out: str | None = None):
+def route(project: str, out: str | None = None, routing: str | None = None):
     """Route every wire, check the result, and write the files (report.txt, cutlist.csv, wires.stl, wires.glb,
     top.svg...) to out (default: out/ beside the project). Returns whether it passed, one plain line per failed or
-    problem wire with the reason, and the cut list. Can take a minute or more on a big project."""
+    problem wire with the reason, and the cut list. Can take a minute or more on a big project. routing: "3d" (the
+    default: each wire takes whatever height pays, climbing over parts and wires) or "2d" (each wire lies as low as it
+    can and rises only to pass a wire or part or reach a pin: lower, flatter, a little longer). Given, it is saved in
+    the project's settings, so later routes use it too."""
     app = _app(project)
+    if routing is not None:
+        if routing not in ROUTING:
+            raise ValueError(f"routing must be one of {', '.join(sorted(ROUTING))}")
+        app.edit(lambda raw: raw.setdefault("settings", {}).update(routing=routing))
     out = os.path.abspath(os.path.expanduser(out)) if out else os.path.join(app.here, "out")
     if not app.project["parts"]:
         raise ValueError("add a part or a board first: there is nothing to route on yet")

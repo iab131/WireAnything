@@ -324,3 +324,31 @@ def test_animate_writes_a_page_with_every_wire(tmp_path):
     page = (tmp_path / "out" / "animate.html").read_text()
     data = json.loads(page.split("const D = ", 1)[1].split(";\n", 1)[0])
     assert len(data["wires"]) == len(json.load(open(path))["wires"]) and data["parts"] and not data["rounds"]
+
+
+def test_2d_routing_goes_round_a_part_on_the_floor_where_3d_climbs_over_it(tmp_path):
+    base = box((0, 0, 0), (50, 30, 2))
+    block = box((20, 0, 2), (30, 24, 4))                     # a 2 mm tall part with a gap beside it
+    lid = trimesh.boolean.difference([box((-1, -1, 2), (51, 31, 9)), box((1, 1, 1.9), (49, 29, 7))])
+    pads = {"a.1": {"at": [5, 8, 2.3], "exit": [1, 0]}, "b.1": {"at": [45, 8, 2.3], "exit": [-1, 0]}}
+    top = {}
+    for routing in ("3d", "2d"):
+        (tmp_path / routing).mkdir()
+        path = project(tmp_path / routing, [(base, "base"), (block, "base"), (lid, "lid")], pads,
+                       [{"id": "A", "from": "a.1", "to": "b.1"}], grid_mm=0.5, wire_diameter_mm=0.5,
+                       settings={"routing": routing})
+        rep = wire_anything.run(path, None, log=lambda *_: None)
+        assert rep["passed"] and rep["routing"] == routing, rep["problems"]
+        top[routing] = max(p[2] for p in rep["wires"][0]["path"])
+    assert top["3d"] > 4 > top["2d"], top                    # 3d over the block, 2d round it
+
+
+def test_unknown_routing_is_an_error(tmp_path):
+    path = plate_with_lid(tmp_path, {"a.1": {"at": [5, 15, 2.3]}, "b.1": {"at": [45, 15, 2.3]}},
+                          [{"id": "A", "from": "a.1", "to": "b.1"}], settings={"routing": "flat"})
+    try:
+        wire_anything.run(path, None, log=lambda *_: None)
+    except ValueError as e:
+        assert "routing must be one of" in str(e)
+    else:
+        raise AssertionError("routing 'flat' was accepted")
