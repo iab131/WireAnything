@@ -19,7 +19,7 @@ checks that the lid still closes, and gives you a cut list in build order and th
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" width="720" alt="46 tangled wires float out of a desk pet's head and drop one by one into routed paths">
+  <img src="docs/rewire.gif" width="720" alt="46 tangled wires float out of a desk pet's head and drop one by one into routed paths">
 </p>
 
 <p align="center"><i>The 46 wires in a desk pet's head, routed by Wire Anything.</i></p>
@@ -86,6 +86,10 @@ wire-anything mcp                         the same as MCP tools, over stdio
 ```
 
 ## How it routes
+
+<p align="center">
+  <img src="docs/grow.gif" width="720" alt="Each routed wire grows out from its pin along its path, one after another">
+</p>
 
 It runs an A* search in 3D: across a grid, and up or down along the base's normal in layers one wire thick. A wire keeps one height and goes straight up or down only where that pays: to reach a pin at another height, or to pass over a part or another wire. The cost counts length, bends, height changes, running high and crossings, and gives a small discount for running beside another wire. By default it routes one wire at a time, then rips up and reroutes every wire a few times. With `"settings": {"together": true}` it routes every wire at once and lets them negotiate for room over several rounds (negotiated congestion, as chip routers do): neater bundles, much slower. With `"settings": {"routing": "2d"}` each wire instead lies as low as it can and rises only to pass over a wire or a part, or to reach a pin: lower and flatter, with about 20% more wire. 3D is the default. It doesn't use a trained model.
 
